@@ -15,8 +15,8 @@ class Guard(unittest.TestCase):
         self.assertTrue(G.official_raw_blocked())
 
     def test_patient_paths_blocked_builtin_open(self):
-        for p in ("/home/x/physionet.org/files/mimic-iv-note/2.2/note/discharge.csv.gz", "/data/MC-MED/visits.csv",
-                  "/data/ext_pe/test.csv", "/data/sealed/results.json", "/home/x/medmap_restricted/a.csv"):
+        for p in ("/srv/x/physionet.org/files/mimic-iv-note/2.2/note/discharge.csv.gz", "/data/MC-MED/visits.csv",
+                  "/data/ext_pe/test.csv", "/data/sealed/results.json", "/srv/x/medmap_restricted/a.csv"):
             with self.assertRaises(G.DataAccessBlocked, msg=p):
                 open(p)
 

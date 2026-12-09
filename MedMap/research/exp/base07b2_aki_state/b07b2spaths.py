@@ -1,7 +1,9 @@
 """BASE-07B-2(AKI 상태·pyAKI 재평가) 경로(_paths 이름 금지). BASE-07B 모듈은 import 만(수정 금지 — 실데이터 동결 FROZEN_B07B2 보호)."""
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,4 +28,4 @@ ENV = HOME / "medmap_b07b2_env"                                                 
 OUT = HERE / "outputs"
 # 추론 네임스페이스에서 빈 tmpfs 로 덮는 경로(어떤 경로·심볼릭 링크로도 접근 불가)
 HIDE = [HOME / "medmap_b07b_data", DATA2, HOME / ".claude", Path("/mnt/c"), EXP / "base07b_public_eval" / "outputs", HERE / "outputs",
-        HOME / "medmap_base07a_sealed", HOME / "medmap_base07b2_sealed", Path("/tmp/claude-1000")]
+        HOME / "medmap_base07a_sealed", HOME / "medmap_base07b2_sealed", Path(tempfile.gettempdir()) / f"claude-{os.getuid()}"]   # 도구 임시 폴더

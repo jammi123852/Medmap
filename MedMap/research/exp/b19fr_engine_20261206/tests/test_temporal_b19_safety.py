@@ -64,7 +64,7 @@ class T(unittest.TestCase):
         import b19_guard as G
         sealed = min(G._test2())
         self.assertFalse(guard.subject_allowed(sealed))
-        for p in ("/home/x/mc-med/split_chrono_test.csv", "/data/release_test_patients.csv"):
+        for p in ("/srv/x/mc-med/split_chrono_test.csv", "/data/release_test_patients.csv"):
             with self.assertRaises(PermissionError):
                 guard.check_path(p, "synthetic")
 

@@ -16,7 +16,7 @@ for r in rel["relations"]:
             c[key].append(r["evidence"])
     if r["concept"].startswith("DDX_ATTR"):
         continue
-    item = [r["disease_label"], r["role"], r["source"], r["mm"], r["match"]]
+    item = [r["disease_label"], r["role"], r["source"] + (f" {r['guideline']} {r['location']}" if r.get("guideline") else ""), r["mm"], r["match"]]
     if item not in by[r["concept"]]:
         by[r["concept"]].append(item)
 out = {"schema": rel["schema"], "generated_by": "exp/jv89_20261210/tools/export_web_relations89.py", "note": rel["note"], "sources": rel["sources"],

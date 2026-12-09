@@ -1,11 +1,12 @@
 """검토용 ZIP(Windows Downloads). 포함: 보고서·문서·코드·시험·집계 JSON·DDXPlus 사례별 예측(공개 합성)·DDXPlus 학습 모델(공개 합성 학습).
 제외: local_protected/(MC-MED 사례·모델) · 학습 자료 npz(재생성 가능, 대용량) · 분할 CSV(재생성 가능) · logs/ 의 safe_run 로그 · __pycache__."""
 import hashlib
+import os
 import zipfile
 from pathlib import Path
 
 H = Path(__file__).resolve().parents[1]
-DST = Path("/mnt/c/Users") / "jinhy" / "Downloads"
+DST = Path(os.environ.get("MEDMAP_ZIP_DST") or (Path.home() / "Downloads"))   # ZIP 저장 폴더(환경변수로 지정)
 name = "MedMap_이상적입력_알고리즘비교_야간_20261207.zip"
 skip_dirs = {"local_protected", "__pycache__", "splits"}
 inc = []

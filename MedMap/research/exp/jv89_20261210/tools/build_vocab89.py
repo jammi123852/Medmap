@@ -8,7 +8,7 @@
   발화 해석기 lexicon87.FINDINGS(64) · 엔진 관찰 목록(support.json — 실행 중 서버 /cdss/support 저장본)
 출력:
   outputs/vocab89.json        이름 → 개념 · 개념 → 엔진/해석기/HPO/DDXPlus 코드 (웹이 그대로 읽음)
-  outputs/relations89.json    질환 ↔ 개념 역할 관계(MAY_PRESENT · RISK_FACTOR · CRITERION_FINDING) + 출처
+  outputs/relations89.json    질환 ↔ 개념 역할 관계(MAY_PRESENT · RISK_FACTOR · CRITERION_FINDING · GUIDELINE_COMPATIBLE · GUIDELINE_RISK) + 출처
   outputs/coverage89.json     연결 수 집계(분모 포함)
 원칙: DDXPlus·HPO 관계는 진단 기준에 넣지 않는다(역할 관계만, 출처 따로). 확률·가중치를 만들지 않는다
       (HPO 빈도는 원문 값 그대로 보존만).
@@ -20,6 +20,7 @@ import hashlib
 import json
 import re
 import runpy
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -35,6 +36,7 @@ DEF = {
     "friend": HOME / "medmap-github/MedMap/code/medmap-web/src/consult/friendSymptoms.json",
     "lexicon": HOME / "medmap-worktrees/main-ai/exp/jv87_20261209/speech/lexicon87.py",
     "support": HERE / "outputs/engine_support_snapshot.json",
+    "packs_root": HERE.parent / "jv87_20261209",
     "out": HERE / "outputs",
 }
 
@@ -219,15 +221,34 @@ def build(a) -> dict:
             R(f"HPO:{f[0]}", f[1], mm, match, cid, "MAY_PRESENT", "HPO",
               {"hpo_term": hid, "hpo_term_name": hpinfo.get(hid, {}).get("name"), "via": "exact" if concepts[cid]["hpo"] == hid else "ancestor",
                "frequency_raw": f[7] or None, "reference": f[4]})
-    # 판단 지식(지침 기반 진단 기준)에 들어 있는 관찰 → CRITERION_FINDING (출처 = 엔진 지식, 새로 만든 것 아님)
+    # 판단 지식(지침 YAML) 역할별 칸에서 그대로 — 엔진 '질환별 관찰 목록'(입력 전체)을 진단 기준으로 부르지 않는다(89회차 점검에서 고침).
+    #   CRITERION_FINDING   : 진단 기준 논리식(criteria)에 실제로 들어간 관찰 코드
+    #   GUIDELINE_COMPATIBLE: compatible 칸(지침상 이 병에서 나타날 수 있는 소견, 인용 포함)
+    #   GUIDELINE_RISK      : risk_factors 칸(지침상 위험 요인, 인용 포함)
     eng2c = defaultdict(list)
     for c in concepts.values():
         if c["engine"]:
             eng2c[c["engine"]].append(c["id"])
-    for mm, codes in crit.items():
-        for code in codes:
+    sys.path.insert(0, str(Path(a.packs_root)))
+    from vcore import mds as _mds   # jv87 판단 지식(공개 코어와 같은 파일)
+    seen_rel = set()
+    for pk in {id(p): p for p in _mds.packs().values()}.values():
+        mm = pk["disease"]
+        if mm not in mm_label:
+            continue
+        root, leaves = _mds.build_tree(pk, "criteria")
+        crit_codes = {(m.get("code") or n) for n, m in leaves.items() if m["kind"] == "CODE" and n in _mds.leaf_names(root)}
+        rows = [(code, "CRITERION_FINDING", (pk.get("criteria") or [{}])[0].get("source") or {}) for code in sorted(crit_codes)]
+        rows += [(x["literal"], "GUIDELINE_COMPATIBLE", x.get("source") or {}) for x in pk.get("compatible") or []]
+        rows += [(x["literal"], "GUIDELINE_RISK", x.get("source") or {}) for x in pk.get("risk_factors") or []]
+        for code, role, src in rows:
             for cid in eng2c.get(code, []):
-                R(f"MM:{mm}", mm_label[mm], mm, "SAME", cid, "CRITERION_FINDING", "MedMap 판단 지식(지침 인용)", {"engine_code": code})
+                k = (mm, cid, role)
+                if k in seen_rel:
+                    continue
+                seen_rel.add(k)
+                R(f"MM:{mm}", mm_label[mm], mm, "SAME", cid, role, "진료 지침(MedMap 판단 지식)",
+                  {"engine_code": code, "guideline": src.get("id"), "location": src.get("location"), "quote": src.get("quote")})
 
     # ---- 집계 ----
     def resolve(n):
@@ -269,7 +290,7 @@ def build(a) -> dict:
                       "ddx_conditions": len(conds), "ddx_mapped_to_mm": {k: list(v) for k, v in DDX_TO_MM.items()},
                       "hpo_annotation_rows_used": dict(hpo_hits)},
         "per_mm_disease": {mm: {k: len(v) for k, v in sorted(d.items())} for mm, d in sorted(mm_rel.items())},
-        "mm_diseases_without_external_relation": sorted(set(mm_label) - {m for m, d in mm_rel.items() if any(not k.startswith("MedMap") for k in d)}),
+        "mm_diseases_without_external_relation": sorted(set(mm_label) - {m for m, d in mm_rel.items() if any(k.startswith(("DDXPlus", "HPO")) for k in d)}),
         "problems": problems,
     }
     src_hash = {k: hashlib.sha256(Path(p).read_bytes()).hexdigest()[:16] for k, p in
@@ -279,7 +300,7 @@ def build(a) -> dict:
              "note": "생성물 — 직접 편집 금지. engine = 판단 엔진 관찰 코드(없으면 엔진 미반영). implies 는 '있음'일 때만 적용.",
              "sources": src_hash, "concepts": concepts, "alias": {k: v["id"] for k, v in sorted(alias.items())}}
     relations = {"schema": "medmap.symptom_relations/89",
-                 "note": "역할 관계(진단 기준 아님). MAY_PRESENT=나타날 수 있음 · RISK_FACTOR=위험 요인 · CRITERION_FINDING=판단 지식 기준 안의 관찰. "
+                 "note": "역할 관계(DDXPlus·HPO 는 진단 기준 아님). MAY_PRESENT=나타날 수 있음(DDXPlus) · RISK_FACTOR=위험 요인(DDXPlus) · CRITERION_FINDING=지침 진단 기준 논리식 안의 관찰 · GUIDELINE_COMPATIBLE=지침상 나타날 수 있는 소견 · GUIDELINE_RISK=지침상 위험 요인. "
                          "확률·가중치 없음(HPO 빈도는 원문 값 보존만). DDXPlus(CC-BY 4.0, Fansi Tchango et al. 2022) · HPO(hpo.jax.org).",
                  "sources": src_hash, "relations": rel}
     return {"vocab": vocab, "relations": relations, "coverage": cov}

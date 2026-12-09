@@ -40,13 +40,13 @@ export default function ExplainPanel({ findings, preferLabels = [] }) {
               {c.conditions.map((x, i) => (
                 <span key={x.name}>{i > 0 && <b className="ex89-plus"> + </b>}
                   <strong>{x.ko}</strong>{x.mm && <em className="cs-tag cs-tag--engine"> {matchTag(x.mm, x.match)}</em>}
-                  <span className="muted"> ({x.explains.map((l) => (x.via_guideline || []).includes(l) ? `${l}·지침 기준` : l).join(', ')})</span></span>))}
+                  <span className="muted"> ({x.explains.map((l) => (x.via_guideline || []).includes(l) ? `${l}·지침` : l).join(', ')})</span></span>))}
             </li>))}
           {r.covers.length > MAX_SHOW && <li className="muted">그 밖 {r.covers.length - MAX_SHOW}개 조합</li>}
         </ul>)}
       {(r.out_of_scope || []).length > 0 && <p className="ex89-out" data-testid="explain89-out">{`이 범위 질환으로는 설명되지 않는 증상: ${r.out_of_scope.join(', ')} — 범위 밖 다른 원인을 검토하세요`}</p>}
       {notUsed.length > 0 && <p className="muted">계산에 쓰지 않은 증상(질환 지식에 해당 증상 항목 없음): {notUsed.join(', ')}</p>}
-      <p className="ex89-src">근거: DDXPlus 질환 정의의 증상 목록(나타날 수 있음)과, 판단 지식이 있는 질환은 진료 지침 진단 기준 안의 관찰(‘지침 기준’ 표시). 위험 요인·없음·불확실은 설명 대상이 아닙니다. 확률이 아니며 진단이 아닙니다.</p>
+      <p className="ex89-src">근거: DDXPlus 질환 정의의 증상 목록(나타날 수 있음)과, 판단 지식이 있는 질환은 진료 지침 근거(진단 기준 관찰·지침상 나타날 수 있는 소견, ‘지침’ 표시). 위험 요인·없음·불확실은 설명 대상이 아닙니다. 확률이 아니며 진단이 아닙니다.</p>
       <div className="ex89-explore" role="group" aria-label="소견별 관계 보기">
         {present.map((f) => {
           const cid = conceptOfFinding(f)

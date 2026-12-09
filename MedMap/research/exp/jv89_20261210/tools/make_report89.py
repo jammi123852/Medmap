@@ -1,12 +1,12 @@
-"""REPORT.md 생성 — 숫자는 outputs/coverage89.json · outputs/combo89_v3/score_combo89.json 에서 읽는다(손으로 쓰지 않음)."""
+"""REPORT.md 생성 — 숫자는 outputs/coverage89.json · outputs/combo89_v4/score_combo89.json 에서 읽는다(손으로 쓰지 않음)."""
 import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 cov = json.loads((HERE / "outputs/coverage89.json").read_text(encoding="utf-8"))
-sc = json.loads((HERE / "outputs/combo89_v3/score_combo89.json").read_text(encoding="utf-8"))
-tr = json.loads((HERE / "outputs/combo89_train_seed7_v3/score_combo89.json").read_text(encoding="utf-8"))
-tab = (HERE / "outputs/combo89_v3/tables_combo89.md").read_text(encoding="utf-8").split("\n", 2)[2]
+sc = json.loads((HERE / "outputs/combo89_v4/score_combo89.json").read_text(encoding="utf-8"))
+tr = json.loads((HERE / "outputs/combo89_train_seed7_v4/score_combo89.json").read_text(encoding="utf-8"))
+tab = (HERE / "outputs/combo89_v4/tables_combo89.md").read_text(encoding="utf-8").split("\n", 2)[2]
 f, i, e, c, r = cov["friend_app_names"], cov["interpreter_findings"], cov["engine_observations"], cov["concepts"], cov["relations"]
 d = cov["ddxplus_evidences"]
 s = lambda k: sc[k]
@@ -100,7 +100,7 @@ L = f"""# 89회차 — 증상 어휘 통합 · 역할형 증상 관계 · 복합
 |---|---|
 """ + "\n".join(f"| {k} | {v} |" for k, v in r["by_source_role"].items()) + f"""
 
-- 역할: 나타날 수 있음(MAY_PRESENT) · 위험 요인(RISK_FACTOR) · 진단 기준 안의 관찰(CRITERION_FINDING, 기존 판단 지식에서만). DDXPlus·HPO 관계는 진단 기준에 넣지 않음. 확률·가중치 없음.
+- 역할: 나타날 수 있음(MAY_PRESENT, DDXPlus) · 위험 요인(RISK_FACTOR, DDXPlus) · 진단 기준 안의 관찰(CRITERION_FINDING — 지침 진단 기준 논리식에 실제로 들어간 것만) · 지침상 나타날 수 있는 소견(GUIDELINE_COMPATIBLE) · 지침상 위험 요인(GUIDELINE_RISK) — 뒤의 셋은 지식 YAML 역할 칸의 지침 인용 그대로. DDXPlus·HPO 관계는 진단 기준에 넣지 않음. 확률·가중치 없음.
 - DDXPlus 49질환 중 판단 엔진 10질환과 대응 7개(같음 5 · 한 형태 1(급성 폐부종→심부전) · 넓음 1(빈혈→철결핍성 빈혈)). 외부 관계 없는 엔진 질환: {', '.join(cov['mm_diseases_without_external_relation'])}.
 - HPO: 주석이 희귀질환 중심 — 10질환 중 2개(제2형 당뇨병·폐암 감수성)만 주석이 있고 내용이 검사·병리 소견이라 증상 관계 0건(사용한 주석 행 {r['hpo_annotation_rows_used']}). HPO 는 증상 코드 체계로만 씀.
 
@@ -116,11 +116,12 @@ L = f"""# 89회차 — 증상 어휘 통합 · 역할형 증상 관계 · 복합
 - BASE-11 복합질환 검토(F, common 입력)는 정답 두 질환 모두 후보 {s('PAIR_TARGET|common').get('b11f_has_all_truth_pct')}%. 과제가 다름(기존 확진 질환에 가려진 새 질환 단계 판정) — 이번 혼합 사례에는 기존 질환 기록이 없어 불리한 조건.
 - 단일 질환 사례 오경고 0%(모든 입력) — **순환**: DDXPlus 환자는 그 질환 정의의 증상으로만 생성되므로 단일 질환으로 항상 덮임. 실제 환자 오경고율은 측정 안 됨.
 
-**2차 — 제품 화면과 같은 계산(COVER7C, 웹 `explain89.js` 와 사례 300건 대조 300/300 일치)**: 후보 = 판단 지식 7질환, 단위 = 관찰 개념, 판단 지식 질환은 DDXPlus 증상 + 진료 지침 진단 기준 안의 관찰, 위험 요인은 설명 대상 아님, 범위 밖 증상은 따로 알림.
+**2차 — 제품 화면과 같은 계산(COVER7C, 웹 `explain89.js` 와 사례 400건 대조 400/400 일치 · `outputs/combo89_v4`)**: 후보 = 판단 지식 7질환, 단위 = 관찰 개념, 판단 지식 질환은 DDXPlus 증상 + 진료 지침 진단 기준 안의 관찰, 위험 요인은 설명 대상 아님, 범위 밖 증상은 따로 알림.
 - 정답 쌍을 하나로 맞힘: {pt_v['cover7c_pair_unique_pct']}% vs 같은 범위로 좁힌 모델 상위 2 {pt_v['model7_top2_both_pct']}%(통합 어휘 입력) — **비슷한 수준, 우위 주장 안 함**. 모든 증거를 받는 모델은 {pt_f['model7_top2_both_pct']}%로 훨씬 높음(제품 계산은 통합 어휘로 표현되는 개념만 씀 — 전체 증거 입력에서도 결과 같음).
 - 1차(49질환 범위, 증거 단위) 정답 쌍 하나 {s('PAIR_TARGET|vocab')['cover_pair_unique_pct']}% → 범위를 좁혀 올라감.
 - 범위 밖 질환 단일 환자 동반 질환 오경고 {s('SINGLE_ANY|vocab')['cover7c_flag_ge2_pct']}% → '범위 밖 증상이 있으면 범위 밖 원인 먼저' 규칙 후 {s('SINGLE_ANY|vocab')['cover7c_flag_after_scope_rule_pct']}%. 범위 안 단일 질환 오경고 {s('SINGLE_TARGET|vocab')['cover7c_flag_ge2_pct']}%. 규칙은 **결과를 본 뒤 정함(개발 자료)**. 합성 자료에서는 범위 안 질환 환자에게 범위 밖 증상이 생기지 않아 실제 동반 사례 경고가 줄지 않는 것은 구조상 당연 — 실제 환자에서는 우연한 다른 증상이 경고를 가릴 수 있음.
 - 재확인(다른 자료 — DDXPlus train 분할, seed 7): 정답 쌍 하나 {tr['PAIR_TARGET|vocab']['cover7c_pair_unique_pct']}% vs 좁힌 모델 {tr['PAIR_TARGET|vocab']['model7_top2_both_pct']}% · 오경고 {tr['SINGLE_ANY|vocab']['cover7c_flag_ge2_pct']}% → 규칙 후 {tr['SINGLE_ANY|vocab']['cover7c_flag_after_scope_rule_pct']}%.
+- 점검에서 고친 의미 오류(최종 점검): 엔진의 '질환별 관찰 목록'(지식이 읽는 입력 전체)을 '진단 기준 안의 관찰'로 잘못 불렀음 → 지식 YAML 의 역할 칸에서 그대로 만들도록 수정(진단 기준 논리식 안의 관찰 / compatible = 지침상 나타날 수 있는 소견 / risk_factors = 지침상 위험 요인, 각각 지침 인용 포함). 예: 폐색전증에서 호흡곤란·흉통·객혈은 진단 기준이 아니라 ESC §4.1 '의심 소견'. 합성 평가 수치는 그대로(v3 = v4) — 합성 환자에는 지침 관계로만 이어지는 증상이 거의 없어서.
 - 점검에서 고친 버그: 위험 요인(흡연·COPD 과거력)까지 '설명할 증상'으로 넣어 단일 COPD 악화 환자에 폐종양이 끌려 나오던 문제(문서와 코드 불일치) — 웹·평가 모두 수정.
 - 화면: 의사 화면 '증상 설명 조합'은 기본 '판단 지식 질환(7)', 'DDXPlus 49질환 전체'로 전환 가능. 같은 크기 조합 중 기존 질환·의사 판단 질환을 포함한 조합을 앞에(순서만). 지침 기준으로 설명한 증상은 '·지침 기준' 표시.
 

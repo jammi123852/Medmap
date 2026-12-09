@@ -48,7 +48,7 @@ def main():
     w = L.append
     w("# MedMap BASE-12 최종 보고서 — 기본 CDSS 평가 재정립·실제 환자 독립 시험·DDXPlus 감별·복합질환 합성 평가")
     w("")
-    w("작성 2026-12-03. 연구용. 숫자는 `tools/make_final_report_b12.py` 가 결과 파일에서 생성. 세 작업: BASE-12A(위음성 원인 재분석, 세션 jinhy-04) · **BASE-12C(평가 설계 + MIMIC-IV 3.1 독립 시험, 세션 jinhy-dc)** · BASE-12D(DDXPlus 감별·합성 복합질환, 별도 세션).")
+    w("작성 2026-12-03. 연구용. 숫자는 `tools/make_final_report_b12.py` 가 결과 파일에서 생성. 세 작업: BASE-12A(위음성 원인 재분석, 세션 04) · **BASE-12C(평가 설계 + MIMIC-IV 3.1 독립 시험, 세션 dc)** · BASE-12D(DDXPlus 감별·합성 복합질환, 별도 세션).")
     w("")
     w("## 0. 한 줄 결론")
     if T:
@@ -97,7 +97,7 @@ def main():
         w("(시험군 결과 파일 없음)")
     w("")
     w("## 4. 다른 세션 결과")
-    w("### BASE-12A 위음성 원인 재분석(MIMIC Demo 300쌍, 세션 jinhy-04)")
+    w("### BASE-12A 위음성 원인 재분석(MIMIC Demo 300쌍, 세션 04)")
     w("- 원인 코드별 쌍 수(복수 원인 허용, any/direct): " + " · ".join(f"{k} {v['pairs_any']}/{v['pairs_direct']}" for k, v in fa["by_code"].items()))
     w(f"- 수정 가능 직접 원인(B·C·D·E·G) {fa['fixable_direct']['pairs']}쌍({fa['fixable_direct']['pct']:.1%}). 대부분은 Demo 에 정보 형식 자체가 없음(A2). 알고리즘 오류(E) 0 — 단 검사 입력 없는 6질환은 확인 불가.")
     w("### BASE-12D DDXPlus 감별·합성 복합질환(합성 개발 자료)")

@@ -119,7 +119,7 @@ def run(a):
     relj = json.loads((HERE / "outputs/relations89.json").read_text(encoding="utf-8"))
     crit = defaultdict(set)
     for r_ in relj["relations"]:
-        if r_["role"] == "CRITERION_FINDING" and r_["mm"]:
+        if r_["role"] in ("CRITERION_FINDING", "GUIDELINE_COMPATIBLE") and r_["mm"]:   # 지침 근거 관계(진단 기준 관찰 + 지침상 나타날 수 있는 소견)
             crit[r_["mm"]].add(r_["concept"])
     import build_vocab89 as BV  # noqa: F401  (DDX_TO_MM 공유)
     ev2c = defaultdict(set)

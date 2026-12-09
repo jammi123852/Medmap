@@ -143,11 +143,13 @@
   "with_engine": 14
  },
  "relations": {
-  "total": 922,
+  "total": 921,
   "by_source_role": {
    "DDXPlus:MAY_PRESENT": 617,
    "DDXPlus:RISK_FACTOR": 283,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 22
+   "진료 지침(MedMap 판단 지식):CRITERION_FINDING": 5,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 13,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_RISK": 3
   },
   "ddx_conditions": 49,
   "ddx_mapped_to_mm": {
@@ -187,17 +189,20 @@
  },
  "per_mm_disease": {
   "MM:COPD": {
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
+   "진료 지침(MedMap 판단 지식):CRITERION_FINDING": 2,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 1,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_RISK": 1
   },
   "MM:COPD_EXACERBATION": {
    "DDXPlus:MAY_PRESENT": 4,
    "DDXPlus:RISK_FACTOR": 8,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
+   "진료 지침(MedMap 판단 지식):CRITERION_FINDING": 3,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 1
   },
   "MM:HEART_FAILURE": {
    "DDXPlus:MAY_PRESENT": 5,
    "DDXPlus:RISK_FACTOR": 6,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 2
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 1
   },
   "MM:IRON_DEFICIENCY_ANEMIA": {
    "DDXPlus:MAY_PRESENT": 8,
@@ -206,22 +211,24 @@
   "MM:LUNG_CANCER": {
    "DDXPlus:MAY_PRESENT": 6,
    "DDXPlus:RISK_FACTOR": 4,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 4
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 3,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_RISK": 1
   },
   "MM:MYOCARDIAL_INFARCTION": {
    "DDXPlus:MAY_PRESENT": 5,
    "DDXPlus:RISK_FACTOR": 10,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 1
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 1
   },
   "MM:PE": {
    "DDXPlus:MAY_PRESENT": 5,
    "DDXPlus:RISK_FACTOR": 6,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 6
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 5,
+   "진료 지침(MedMap 판단 지식):GUIDELINE_RISK": 1
   },
   "MM:PNEUMONIA": {
    "DDXPlus:MAY_PRESENT": 13,
    "DDXPlus:RISK_FACTOR": 12,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
+   "진료 지침(MedMap 판단 지식):GUIDELINE_COMPATIBLE": 1
   }
  },
  "mm_diseases_without_external_relation": [

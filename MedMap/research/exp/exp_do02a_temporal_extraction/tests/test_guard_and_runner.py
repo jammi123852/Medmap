@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import tempfile
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -79,7 +80,7 @@ class GuardBlocks(unittest.TestCase):
             if p.name in allow:
                 continue
             txt = p.read_text(encoding="utf-8")
-            self.assertNotIn("/mnt/c/Users", txt, p.name)
+            self.assertIsNone(re.search(r"/mnt/[a-z]/Users", txt), p.name)   # 윈도우 사용자 폴더 경로가 출력에 없어야 함
             self.assertNotIn("medmap_exp_do01", txt, p.name)
 
 

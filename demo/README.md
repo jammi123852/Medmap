@@ -7,10 +7,10 @@
 ## 바로 실행 (외부 다운로드·자격 자료·GPU 없음)
 ```bash
 pip install -r demo/requirements.txt
-python demo/run_demo.py                     # 예시 발화 5개
+python demo/run_demo.py                     # 예시 발화 7개
 python demo/run_demo.py "흉통 있고 디다이머 양성이라 폐색전증 의심합니다"
 python demo/run_demo.py --json "..."         # 결과 JSON
-pytest -q demo/tests                        # 시험 63개
+pytest -q demo/tests                        # 시험 76개
 ```
 
 ## 입력 → 출력 예시
@@ -38,7 +38,7 @@ pytest -q demo/tests                        # 시험 63개
 ## 이 데모와 전체 엔진의 차이
 | 기능 | 공개 데모 | 전체 엔진(연구 작업 공간) |
 |---|---|---|
-| 발화 해석·지침 기준 판정·빠진 조건·안전 경고 | ○ | ○ |
+| 발화 해석·지침 기준 판정·빠진 조건·안전 경고(중증도 포함)·다음 확인·상충 설명·판정 취약성 | ○ | ○ |
 | 대안 질환 탐색·근거 사실 대조·질문 효과 계산 | × | ○ — UMLS 파생 지식 DB 필요(재배포 금지) |
 | 응답 시간 | 수 ms ~ 0.2초 | 예열 후 0.2 ~ 1초(합성 발화) |
 | 실제 환자 평가 | × | MIMIC-IV 응급실 후향 평가(자격 자료 — 집계만 공개, 12주차 참고) |

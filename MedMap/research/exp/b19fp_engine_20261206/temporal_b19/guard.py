@@ -24,7 +24,7 @@ EXPERIMENT_ID = "B19-04B-REAL-TEMPORAL"
 APPROVAL_FILE = EXP / "base19_eval" / "local_protected" / "APPROVAL_B19_04B_REAL.txt"
 APPROVAL_PHRASE = "승인: BASE-19 04B 시간 처리 실제 자료 실행"
 SAFETY_EVIDENCE = EXP / "base19_eval" / "outputs" / "temporal_safety" / "safety_tests.json"
-REAL_ROOTS = [Path.home() / "medmap_ext_data", Path("/mnt/c/Users")]
+REAL_ROOTS = [Path.home() / "medmap_ext_data", *[d / "Users" for d in sorted(Path("/mnt").glob("?"))]]   # 마운트된 모든 윈도우 드라이브의 사용자 폴더 차단
 REAL_ALLOW = [Path.home() / "medmap_ext_data" / "cache" / "b19_conv" / "mimic4_labevents_dev.parquet",
               Path.home() / "medmap_ext_data" / "mimic4" / "mimiciv_3.1" / "hosp" / "admissions.csv.gz"]
 SYNTH_ROOT = EXP / "base19_eval" / "synthetic_temporal"

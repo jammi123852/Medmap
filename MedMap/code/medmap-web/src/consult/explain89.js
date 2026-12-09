@@ -1,5 +1,5 @@
 // 89회차: 관찰 증상을 가장 적은 질환 조합으로 설명(최소 피복, 정확 계산 — 크기 1부터 전수). 진단이 아니라 '동반 질환 검토' 표시용.
-// 질환 지식 = DDXPlus 질환 정의의 증상 목록(역할 MAY_PRESENT, CC-BY 4.0) + 판단 지식 질환은 지침 진단 기준 안의 관찰(CRITERION_FINDING). 위험 요인은 설명 대상이 아니다. 확률·가중치 없음.
+// 질환 지식 = DDXPlus 질환 정의의 증상 목록(역할 MAY_PRESENT, CC-BY 4.0) + 판단 지식 질환은 진료 지침 근거 관계(진단 기준 관찰·지침상 나타날 수 있는 소견). 위험 요인은 설명 대상이 아니다. 확률·가중치 없음.
 // 입력 = 사전 입력·발화 소견 중 '있음'인 것(통합 어휘 개념 → DDXPlus 증거 코드). '없음'·'불확실'은 이 계산에 쓰지 않는다.
 import vocab from '../generated/symptom_vocab89.json'
 import rel from '../generated/symptom_relations89.json'
@@ -32,11 +32,11 @@ export function observedEvidence(findings) {
   return ev
 }
 
-// 판단 지식(지침 기준) 안의 관찰: 질환 코드 → 개념 집합(관계 CRITERION_FINDING)
+// 지침 근거 관계: 질환 코드 → 개념 집합(진단 기준 논리식 안의 관찰 CRITERION_FINDING + 지침상 나타날 수 있는 소견 GUIDELINE_COMPATIBLE)
 const CRITERION = (() => {
   const m = new Map()
   for (const [cid, rows] of Object.entries(rel.by_concept)) {
-    for (const [, role, , mm] of rows) if (role === 'CRITERION_FINDING' && mm) { if (!m.has(mm)) m.set(mm, new Set()); m.get(mm).add(cid) }
+    for (const [, role, , mm] of rows) if ((role === 'CRITERION_FINDING' || role === 'GUIDELINE_COMPATIBLE') && mm) { if (!m.has(mm)) m.set(mm, new Set()); m.get(mm).add(cid) }
   }
   return m
 })()
@@ -99,4 +99,4 @@ export function relationsOf(concept) {
 // 판단 엔진 질환과의 대응 성격(같은 질환 / DDXPlus 쪽이 더 좁은 한 형태 / 더 넓음)
 export const matchTag = (mm, match) => (!mm ? null : match === 'NARROWER' ? '판단 지식 질환의 한 형태' : match === 'BROADER' ? '판단 지식 질환을 포함하는 넓은 질환' : '판단 지식 있음')
 
-export const ROLE_KO = { MAY_PRESENT: '나타날 수 있음', RISK_FACTOR: '위험 요인', CRITERION_FINDING: '진단 기준 안의 관찰' }
+export const ROLE_KO = { MAY_PRESENT: '나타날 수 있음', RISK_FACTOR: '위험 요인', CRITERION_FINDING: '진단 기준 안의 관찰', GUIDELINE_COMPATIBLE: '지침상 나타날 수 있음', GUIDELINE_RISK: '지침상 위험 요인' }

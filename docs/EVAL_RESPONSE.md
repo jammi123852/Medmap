@@ -6,12 +6,13 @@
 | 지난 지적 | 항목 | MedMap 대응 | 확인 방법 |
 |---|---|---|---|
 | 대용량 의존성 링크가 자리표시자라 공개 저장소만으로 실행 재현 불가 | 완성도 | `demo/` 는 외부 다운로드·자격 자료·GPU 없이 동작(pyyaml·numpy 만). 자리표시자 링크 없음 | `pip install -r demo/requirements.txt && python demo/run_demo.py` |
-| 실제 실행을 검증하지 못함 | 완성도 | 시험 63개(발화 해석 45 + 종단 12 + 확인 순서 알고리즘 6)와 GitHub Actions 자동 실행 | `pytest -q demo/tests`, Actions 탭 `demo-tests` |
-| 학습 코드에 절대경로 포함 | 완성도 | `demo/` 는 파일 위치 기준 상대경로만 사용(공개 전 `/home/` 검사) | `grep -rn "/home/" demo` → 0건 |
-| 최상위 README 가 짧고 하위 문서와 어긋남 | 배경·기술 | 최상위 README 첫 절에 현재 상태·사용 흐름·실행법·결과 표를 두고 주차 기록으로 연결 | README §0 |
+| 실제 실행을 검증하지 못함 | 완성도 | 데모 시험 76개 + 웹 395 + 통합 서버 124 + 백엔드, 모두 GitHub Actions 자동 실행. 새 가상환경·가짜 홈 폴더로 README 명령 그대로 실행 확인 | `pytest -q demo/tests`, Actions 탭 `demo-tests`·`app-tests`, README §9 |
+| 학습 코드에 절대경로 포함 | 완성도 | **저장소 전체**에서 개인·절대 경로 제거(자료 위치는 환경변수 `MEDMAP_RAW_DIR` 등, 접근 차단 목록은 마운트된 모든 윈도우 드라이브로 일반화). 예외: 사전 고정 문서 2개의 작성 세션 표기(경로 아님 — 사후 수정하면 사전 고정이 깨지므로 원문 유지) | `bash scripts/check_no_personal_paths.sh`(CI 매 커밋 실행) → 0건 |
+| 최상위 README 가 짧고 하위 문서와 어긋남 | 배경·기술 | 최상위 README(163줄)에 화면·필요성·사용자·실행·현재 구조도·기능과 근거·결과·한계·시험·저장소 지도. 과거 진행 기록은 `docs/PROJECT_DETAILS.md` 로 분리(시점 표기) | README §1~§12 |
 | 지표의 분모·환자 분할·신뢰구간을 한눈에 추적하기 어려움 | 근거 | 결과 표마다 분모(체류·환자 수), 환자 단위 분할, 95% 부트스트랩 구간, 사전 고정 문서, 결과 파일 경로를 같이 표기 | README §0 결과 표, `MedMap/week12_*/real_data/` |
 | 기존 방법과 같은 데이터·지표로 직접 비교 부족 | 차별성 | 같은 응급실 체류에서 입력 범위만 다른 두 구성(전체 입력 vs 제한 입력)을 대응 비교, 외부 CDSS(BASD) 재현 비교(11주차) | 12주차 README, 11주차 README |
-| 본인 기여 정리 필요 | 기여 | README '본인 기여' 절에 담당 부분·커밋 범위 명시 | README §0 |
+| 본인 기여 정리 필요 | 기여 | README '본인 기여' 절에 담당 부분 명시, 코드 라이선스(MIT)·제3자 자료 라이선스 표 | README §11, `LICENSE`, `docs/THIRD_PARTY.md` |
+| (자가 점검) 의료 정보 표준 연동 부족 | 기술 | 승인 기록 → HL7 FHIR R4 Bundle 내보내기, HL7 공식 JSON 스키마로 시험 검증 | `MedMap/code/integration/tests/test_fhir_export.py` |
 
 ## 공개하지 않는 것과 이유
 - **MIMIC-IV 계열 자료(환자 단위·원문·파생 행)**: PhysioNet 자격 약정상 재배포 금지. 집계 결과와 재현 스크립트만 공개.

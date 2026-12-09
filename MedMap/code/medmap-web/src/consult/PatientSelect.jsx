@@ -55,7 +55,8 @@ function VisitHistory({ visits, patient, onChanged }) {
             <td>{KIND_KO[v.kind]}</td>
             <td>{v.doctor?.content?.statements?.map((s) => `${s.label}(${s.certainty_ko})`).join(', ') || '없음'}</td>
             <td>{v.patient ? `저장됨 ${v.patient.n_versions}판` : '없음'}{v.doctor?.content?.corrections?.length ? ` · 정정 ${v.doctor.content.corrections.length}` : ''}</td>
-            <td><button type="button" className="cs-btn cs-btn--quiet" onClick={() => setOpen(open === v.visit_id ? null : v.visit_id)}>정정·결과 추가</button></td>
+            <td><button type="button" className="cs-btn cs-btn--quiet" onClick={() => setOpen(open === v.visit_id ? null : v.visit_id)}>정정·결과 추가</button>
+              {v.patient && <a className="cs-btn cs-btn--quiet" href={`/v1/integration/visits/${encodeURIComponent(patient.id)}/${encodeURIComponent(v.visit_id)}/fhir`} download={`${patient.id}_${v.visit_id}_fhir.json`} data-testid="fhir-export" title="의사 승인 환자 기록을 HL7 FHIR R4 Bundle 로 내보내기">FHIR 내보내기</a>}</td>
           </tr>
         ))}
       </tbody>

@@ -1,6 +1,6 @@
 {
  "schema": "medmap.symptom_relations/89",
- "note": "역할 관계(진단 기준 아님). MAY_PRESENT=나타날 수 있음 · RISK_FACTOR=위험 요인 · CRITERION_FINDING=판단 지식 기준 안의 관찰. 확률·가중치 없음(HPO 빈도는 원문 값 보존만). DDXPlus(CC-BY 4.0, Fansi Tchango et al. 2022) · HPO(hpo.jax.org).",
+ "note": "역할 관계(DDXPlus·HPO 는 진단 기준 아님). MAY_PRESENT=나타날 수 있음(DDXPlus) · RISK_FACTOR=위험 요인(DDXPlus) · CRITERION_FINDING=지침 진단 기준 논리식 안의 관찰 · GUIDELINE_COMPATIBLE=지침상 나타날 수 있는 소견 · GUIDELINE_RISK=지침상 위험 요인. 확률·가중치 없음(HPO 빈도는 원문 값 보존만). DDXPlus(CC-BY 4.0, Fansi Tchango et al. 2022) · HPO(hpo.jax.org).",
  "sources": {
   "concepts": "7bfdedec3b49e6df",
   "conditions": "56edf4682d8e86a4",
@@ -9345,8 +9345,11 @@
    "match": "SAME",
    "concept": "SX:DYSPNEA",
    "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_DYSPNEA"
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_DYSPNEA",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.6",
+   "quote": "In the appropriate clinical context"
   },
   {
    "disease": "MM:MM:COPD",
@@ -9355,28 +9358,37 @@
    "match": "SAME",
    "concept": "RF:SMOKING",
    "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:HX_RISK_EXPOSURE"
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:HX_RISK_EXPOSURE",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.6",
+   "quote": "In the appropriate clinical context"
   },
   {
    "disease": "MM:MM:COPD",
    "disease_label": "만성 폐쇄성 폐질환(COPD)",
    "mm": "MM:COPD",
    "match": "SAME",
-   "concept": "SX:DYSPNEA_WORSENING",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:DYSPNEA_WORSENING"
+   "concept": "SX:DYSPNEA",
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_DYSPNEA",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.6 Clinical presentation",
+   "quote": "Patients with COPD typically complain of dyspnea, activity limitation and/or cough with or without sputum production"
   },
   {
-   "disease": "MM:MM:COPD_EXACERBATION",
-   "disease_label": "COPD 급성 악화",
-   "mm": "MM:COPD_EXACERBATION",
+   "disease": "MM:MM:COPD",
+   "disease_label": "만성 폐쇄성 폐질환(COPD)",
+   "mm": "MM:COPD",
    "match": "SAME",
-   "concept": "SX:DYSPNEA_WORSENING",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:DYSPNEA_WORSENING"
+   "concept": "RF:SMOKING",
+   "role": "GUIDELINE_RISK",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:HX_RISK_EXPOSURE",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.11",
+   "quote": "a history of exposure to risk factors"
   },
   {
    "disease": "MM:MM:COPD_EXACERBATION",
@@ -9385,8 +9397,24 @@
    "match": "SAME",
    "concept": "SX:SPUTUM_INCREASE",
    "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:COUGH_SPUTUM_INCREASE"
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:COUGH_SPUTUM_INCREASE",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.44",
+   "quote": "An exacerbation of COPD is an acute event"
+  },
+  {
+   "disease": "MM:MM:COPD_EXACERBATION",
+   "disease_label": "COPD 급성 악화",
+   "mm": "MM:COPD_EXACERBATION",
+   "match": "SAME",
+   "concept": "SX:DYSPNEA_WORSENING",
+   "role": "CRITERION_FINDING",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:DYSPNEA_WORSENING",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.44",
+   "quote": "An exacerbation of COPD is an acute event"
   },
   {
    "disease": "MM:MM:COPD_EXACERBATION",
@@ -9395,8 +9423,24 @@
    "match": "SAME",
    "concept": "RF:COPD",
    "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:HX_COPD_DIAGNOSED"
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:HX_COPD_DIAGNOSED",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.44",
+   "quote": "An exacerbation of COPD is an acute event"
+  },
+  {
+   "disease": "MM:MM:COPD_EXACERBATION",
+   "disease_label": "COPD 급성 악화",
+   "mm": "MM:COPD_EXACERBATION",
+   "match": "SAME",
+   "concept": "SX:DYSPNEA",
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_DYSPNEA",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.44",
+   "quote": "characterized by increased dyspnea and/or cough and sputum"
   },
   {
    "disease": "MM:MM:HEART_FAILURE",
@@ -9404,29 +9448,12 @@
    "mm": "MM:HEART_FAILURE",
    "match": "SAME",
    "concept": "SX:DYSPNEA",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_DYSPNEA"
-  },
-  {
-   "disease": "MM:MM:HEART_FAILURE",
-   "disease_label": "심부전",
-   "mm": "MM:HEART_FAILURE",
-   "match": "SAME",
-   "concept": "SX:DYSPNEA_WORSENING",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:DYSPNEA_WORSENING"
-  },
-  {
-   "disease": "MM:MM:LUNG_CANCER",
-   "disease_label": "폐암(원발성)",
-   "mm": "MM:LUNG_CANCER",
-   "match": "SAME",
-   "concept": "RF:SMOKING",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:HX_RISK_EXPOSURE"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_DYSPNEA",
+   "guideline": "B09-GOLD26",
+   "location": "pdf p.44 급성 심부전은 악화 유사 증상",
+   "quote": "other conditions can mimic or worsen exacerbation-like symptoms"
   },
   {
    "disease": "MM:MM:LUNG_CANCER",
@@ -9434,9 +9461,12 @@
    "mm": "MM:LUNG_CANCER",
    "match": "SAME",
    "concept": "SX:HEMOPTYSIS",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_HEMOPTYSIS"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_HEMOPTYSIS",
+   "guideline": "B09-NCIPDQ",
+   "location": "Clinical Presentation",
+   "quote": "The most common symptoms at presentation include: Worsening cough. Chest pain. Hemoptysis. Malaise. Weight loss. Dyspnea. Hoarseness."
   },
   {
    "disease": "MM:MM:LUNG_CANCER",
@@ -9444,9 +9474,12 @@
    "mm": "MM:LUNG_CANCER",
    "match": "SAME",
    "concept": "SX:COUGH_WORSENING",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:WORSENING_COUGH"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:WORSENING_COUGH",
+   "guideline": "B09-NCIPDQ",
+   "location": "Clinical Presentation",
+   "quote": "The most common symptoms at presentation include: Worsening cough."
   },
   {
    "disease": "MM:MM:LUNG_CANCER",
@@ -9454,9 +9487,25 @@
    "mm": "MM:LUNG_CANCER",
    "match": "SAME",
    "concept": "SX:WEIGHT_LOSS",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:WEIGHT_LOSS"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:WEIGHT_LOSS",
+   "guideline": "B09-NCIPDQ",
+   "location": "Clinical Presentation",
+   "quote": "Hemoptysis. Malaise. Weight loss."
+  },
+  {
+   "disease": "MM:MM:LUNG_CANCER",
+   "disease_label": "폐암(원발성)",
+   "mm": "MM:LUNG_CANCER",
+   "match": "SAME",
+   "concept": "RF:SMOKING",
+   "role": "GUIDELINE_RISK",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:HX_RISK_EXPOSURE",
+   "guideline": "B09-NCIPDQ",
+   "location": "General Information",
+   "quote": "Although NSCLCs are associated with cigarette smoke"
   },
   {
    "disease": "MM:MM:MYOCARDIAL_INFARCTION",
@@ -9464,9 +9513,12 @@
    "mm": "MM:MYOCARDIAL_INFARCTION",
    "match": "SAME",
    "concept": "SX:CHEST_PAIN",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_CHEST_PAIN"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_CHEST_PAIN",
+   "guideline": "B09-UDMI4",
+   "location": "Criteria for acute MI",
+   "quote": "Symptoms of myocardial ischaemia"
   },
   {
    "disease": "MM:MM:PE",
@@ -9474,9 +9526,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "SX:DYSPNEA",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_DYSPNEA"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_DYSPNEA",
+   "guideline": "B09-ESC19",
+   "location": "§4.1",
+   "quote": "PE is suspected in a patient with dyspnoea, chest pain, pre- syncope or syncope, or haemoptysis"
   },
   {
    "disease": "MM:MM:PE",
@@ -9484,9 +9539,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "SX:CHEST_PAIN",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_CHEST_PAIN"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_CHEST_PAIN",
+   "guideline": "B09-ESC19",
+   "location": "§4.1",
+   "quote": "PE is suspected in a patient with dyspnoea, chest pain, pre- syncope or syncope, or haemoptysis"
   },
   {
    "disease": "MM:MM:PE",
@@ -9494,9 +9552,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "SX:HEMOPTYSIS",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_HEMOPTYSIS"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_HEMOPTYSIS",
+   "guideline": "B09-ESC19",
+   "location": "§4.1",
+   "quote": "PE is suspected in a patient with dyspnoea, chest pain, pre- syncope or syncope, or haemoptysis"
   },
   {
    "disease": "MM:MM:PE",
@@ -9504,9 +9565,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "SX:SYNCOPE",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_SYNCOPE"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_SYNCOPE",
+   "guideline": "B09-ESC19",
+   "location": "§4.1",
+   "quote": "PE is suspected in a patient with dyspnoea, chest pain, pre- syncope or syncope, or haemoptysis"
   },
   {
    "disease": "MM:MM:PE",
@@ -9514,9 +9578,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "SX:PRESYNCOPE",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_SYNCOPE"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_SYNCOPE",
+   "guideline": "B09-ESC19",
+   "location": "§4.1",
+   "quote": "PE is suspected in a patient with dyspnoea, chest pain, pre- syncope or syncope, or haemoptysis"
   },
   {
    "disease": "MM:MM:PE",
@@ -9524,19 +9591,12 @@
    "mm": "MM:PE",
    "match": "SAME",
    "concept": "RF:VTE_HISTORY",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:HX_VTE"
-  },
-  {
-   "disease": "MM:MM:PNEUMONIA",
-   "disease_label": "지역사회 획득 폐렴",
-   "mm": "MM:PNEUMONIA",
-   "match": "SAME",
-   "concept": "RF:IMMUNOCOMPROMISED",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:IMMUNOCOMPROMISED"
+   "role": "GUIDELINE_RISK",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:HX_VTE",
+   "guideline": "B09-ESC19",
+   "location": "Table 3",
+   "quote": "Strong risk factors (OR > 10)"
   },
   {
    "disease": "MM:MM:PNEUMONIA",
@@ -9544,19 +9604,12 @@
    "mm": "MM:PNEUMONIA",
    "match": "SAME",
    "concept": "SX:COUGH",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:CC_COUGH"
-  },
-  {
-   "disease": "MM:MM:PNEUMONIA",
-   "disease_label": "지역사회 획득 폐렴",
-   "mm": "MM:PNEUMONIA",
-   "match": "SAME",
-   "concept": "RF:COPD",
-   "role": "CRITERION_FINDING",
-   "source": "MedMap 판단 지식(지침 인용)",
-   "engine_code": "MM:HX_COPD_DIAGNOSED"
+   "role": "GUIDELINE_COMPATIBLE",
+   "source": "진료 지침(MedMap 판단 지식)",
+   "engine_code": "MM:CC_COUGH",
+   "guideline": "B09-CAP19",
+   "location": "Introduction",
+   "quote": "given the known inaccuracy of clinical signs and symptoms alone for CAP diagnosis"
   }
  ]
 }

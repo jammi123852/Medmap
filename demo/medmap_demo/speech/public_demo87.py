@@ -106,6 +106,15 @@ def next_checks(pack, st, leaves, F):
     return out
 
 
+def _state_label(n):
+    """'state:MM:X_CRITERIA_MET'(다른 질환 기준 충족 조건) → 사람이 읽는 이름. 그 밖은 이름 그대로."""
+    if str(n).startswith("state:"):
+        code = n[len("state:"):].rsplit("_CRITERIA_MET", 1)[0]
+        pk = mds.packs().get(code)
+        return f"{pk.get('label_ko')} 진단 기준 충족" if pk else n
+    return n
+
+
 def review(case, pack):
     idx = _obs_index(case["observations"])
     F = pack.get("findings") or {}
@@ -124,7 +133,7 @@ def review(case, pack):
         a = lg.analyze()
         if which == "criteria" and a["state"] == "UNDETERMINED":
             out["next_checks"] = next_checks(pack, st, leaves, F)
-        label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or n for n in leaves}
+        label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or _state_label(n) for n in leaves}
         if which == "criteria" and a["state"] in ("MET", "NOT_MET"):   # 89회차: 판정 취약성(바뀌려면 틀려야 하는 기록 사실 최소 수)
             fr = FR.fragility(root, leaves, st)
             out["fragility"] = {"min_flips": fr["min_flips"], "n_observed": fr["n_observed"], "exact": fr["exact"], "min_flips_gt": fr.get("min_flips_gt"),
@@ -189,6 +198,14 @@ def render(r):
             if c["state"] == "UNDETERMINED":
                 for p in c["satisfied_or_missing_paths"]:
                     L.append(f"    충족하려면 필요: {' + '.join(p)}")
+        cf = rv.get("conflict")
+        if cf:
+            L.append(f"  ⚠ 상충: {cf['note']}")
+            for pv in cf.get("pivots") or []:
+                alts = ", ".join(f"{a['value_ko']}이면 {'진단 쪽만' if a['leaves_only'] == 'CRITERIA' else '기각 쪽만'}" for a in pv["alternatives"])
+                L.append(f"    가르는 관찰: {' / '.join(pv['labels'])} — {pv['current']}. {alts}")
+            if cf.get("checks"):
+                L.append(f"    구별·재확인: {' · '.join(c['item'] for c in cf['checks'])}")
         fr = rv.get("fragility")
         if fr and fr.get("min_flips"):
             L.append(f"  판정 취약성: 기록된 사실 {fr['min_flips']}개가 틀리면 판정이 바뀜 — 예: {' + '.join(fr['flip_sets'][0]['facts'])}")

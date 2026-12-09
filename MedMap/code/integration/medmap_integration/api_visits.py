@@ -153,6 +153,22 @@ def record_history(patient_id: str, visit_id: str, record_kind: Literal["PATIENT
     return {"visit_id": visit_id, "record_kind": record_kind, "versions": v["records"].get(record_kind, [])}
 
 
+@router.get("/v1/integration/visits/{patient_id}/{visit_id}/fhir")
+def visit_fhir(patient_id: str, visit_id: str):
+    """의사 승인 환자 기록(최신 판) → HL7 FHIR R4 Bundle(표준 형식 내보내기, fhir_export.py). 합성 환자만."""
+    from fastapi.responses import JSONResponse
+    from . import fhir_export
+    if not PID_RE.match(patient_id):
+        return _err(422, "SYNTHETIC_PATIENT_ONLY", "시연 저장소는 합성 환자(SYN-0000)만 받습니다")
+    with _LOCK:
+        v = _load(patient_id)["visits"].get(visit_id)
+    versions = (v or {}).get("records", {}).get("PATIENT") or []
+    if not versions:
+        return _err(404, "PATIENT_RECORD_NOT_FOUND", "의사가 승인한 환자 기록이 없습니다")
+    last = versions[-1]
+    return JSONResponse(fhir_export.bundle(last["content"], last.get("approved_by"), last.get("saved_at")), media_type="application/fhir+json")
+
+
 @router.get("/v1/integration/patient-app/{patient_id}/records")
 def patient_app_records(patient_id: str):
     """환자 화면용: 승인된 환자 공개 기록의 최신 판만. 의사 내부 기록은 내보내지 않는다."""

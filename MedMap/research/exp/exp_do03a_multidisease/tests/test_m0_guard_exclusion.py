@@ -44,7 +44,7 @@ class Guards(unittest.TestCase):
             os.listdir("<WINDOWS_HOME>/Downloads")
 
     def test_no_real_data_paths_in_03a_source(self):
-        pat = re.compile(r"(/mnt/c/Users/[^\s\"']*Downloads|mimic_raw|mc-med/|MIMIC-IV-Ext-PE\.csv|er-reason-1)", re.I)
+        pat = re.compile(r"(/mnt/[a-z]/Users/[^\s\"']*Downloads|mimic_raw|mc-med/|MIMIC-IV-Ext-PE\.csv|er-reason-1)", re.I)
         for p in list((X.ROOT / "md03a").glob("*.py")) + list((X.ROOT / "scenarios").glob("*.py")) + list((X.ROOT / "evaluation").glob("*.py")):
             self.assertIsNone(pat.search(p.read_text(encoding="utf-8")), p.name)
 

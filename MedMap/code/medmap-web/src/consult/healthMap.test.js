@@ -16,7 +16,7 @@ describe('내 건강 지도', () => {
   it('증상 → 확정 진단: 지식상 관련만, 역할을 구분해 표시', () => {
     expect(pe.mm).toBe('MM:PE')
     const by = Object.fromEntries(pe.symptoms.map((x) => [x.name, x.link]))
-    expect(by['숨이 참']).toBe('CRITERION') // 판단 지식 PE 기준 안의 관찰(호흡곤란)
+    expect(by['숨이 참']).toBe('GUIDELINE') // PE 진단 기준(CTPA·임상 확률·V/Q)에는 없고, 지침상 의심 소견(ESC §4.1 compatible)
     expect(by['객혈']).toBeDefined()
     expect(by['두통']).toBeUndefined()
   })

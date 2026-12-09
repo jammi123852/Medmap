@@ -41,10 +41,12 @@ describe('최소 설명', () => {
     expect(r.n_evidence).toBe(1)
     expect(r.findings_used).toEqual(['호흡곤란'])
   })
-  it('소견 → 역할 → 출처: 호흡곤란은 폐색전증에서 나타날 수 있음(DDXPlus)과 진단 기준 관찰(판단 지식)', () => {
+  it('소견 → 역할 → 출처: 호흡곤란은 폐색전증에서 나타날 수 있음(DDXPlus·지침), 진단 기준 관찰은 COPD 쪽', () => {
     const xs = relationsOf('SX:DYSPNEA')
     expect(xs.some((x) => x.mm === 'MM:PE' && x.role === 'MAY_PRESENT' && x.source === 'DDXPlus')).toBe(true)
-    expect(xs.some((x) => x.role === 'CRITERION_FINDING')).toBe(true)
+    expect(xs.some((x) => x.mm === 'MM:PE' && x.role === 'GUIDELINE_COMPATIBLE')).toBe(true)   // ESC §4.1: PE is suspected in a patient with dyspnoea…
+    expect(xs.some((x) => x.mm === 'MM:PE' && x.role === 'CRITERION_FINDING')).toBe(false)      // PE 진단 기준(CTPA·임상 확률·V/Q)에는 없음
+    expect(xs.some((x) => x.mm === 'MM:COPD' && x.role === 'CRITERION_FINDING')).toBe(true)    // COPD 진단 기준(임상 맥락) 안에는 있음
   })
   it('기본 범위 = 판단 지식 질환만, 그 밖 증상은 범위 밖으로 알림', () => {
     const fs = [F('SX:HEMOPTYSIS'), F('SX:DYSPNEA'), F('SX:EYE_ITCH')]

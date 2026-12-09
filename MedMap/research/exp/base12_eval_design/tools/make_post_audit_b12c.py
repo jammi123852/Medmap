@@ -25,7 +25,7 @@ def tab(d, keys):
 
 
 m12, m10b, fl = T["M12"], T["M10B"], T["FLAT"]
-w("# BASE12C_POST_AUDIT — BASE-12C 사후 기술·연구 설계 감사 (2026-12-03, 세션 jinhy-dc)")
+w("# BASE12C_POST_AUDIT — BASE-12C 사후 기술·연구 설계 감사 (2026-12-03, 세션 dc)")
 w("")
 w("범위: 기존 파일·결과 무수정. 시험군 재실행 없음 — 저장된 예측 파일의 기록(M10B 후보·R1 충족·R2 제외)으로 다시 채점한 **사후 기술 분석**이며 확인 실험이 아니다. 숫자는 `outputs/post_audit_b12c.json`·`score_t24_TEST_FLAT_M10B_M12.json` 에서 생성(`tools/make_post_audit_b12c.py`).")
 w("")

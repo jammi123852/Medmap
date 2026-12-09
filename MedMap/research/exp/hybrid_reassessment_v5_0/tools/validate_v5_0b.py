@@ -1,6 +1,8 @@
 """v5-0B 검증. STRUCTURE(구조)와 EVIDENCE_CONSISTENCY(의학 근거 표기 일관성)를 분리해 보고. 결과 knowledge/v5_0b_validation.json
 EVIDENCE_CONSISTENCY 통과 ≠ 의학 검토 완료(전문의 검토는 별도)."""
 import csv
+import os
+import tempfile
 import hashlib
 import json
 import re
@@ -10,7 +12,7 @@ from pathlib import Path
 
 H = Path(__file__).resolve().parents[1]
 EXP = H.parent
-SCR = Path("/tmp/claude-1000/-home-jinhy/25e69b5b-78df-46ea-aa57-e93a2a5ea654/scratchpad")
+SCR = Path(os.environ.get("MEDMAP_SCRATCH") or tempfile.gettempdir())   # 작업 임시 폴더(환경변수로 지정)
 K = H / "knowledge"
 J = json.loads((K / "v5_0_evidence_candidates.json").read_text(encoding="utf-8"))
 O = json.loads((K / "archive_v5_0_original/v5_0_evidence_candidates.json").read_text(encoding="utf-8"))

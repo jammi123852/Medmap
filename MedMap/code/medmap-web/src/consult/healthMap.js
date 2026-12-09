@@ -1,5 +1,5 @@
 // 89회차 3번: 내 건강 지도(환자별 그래프). 내 증상·검사 → 의사가 확정한 진단 → 의사가 승인한 관리 지침.
-// 연결은 '지식상 관련'만 표시한다(원인이라는 뜻 아님): 진단 기준 안의 관찰(판단 지식, 지침 인용) · 이 병에서 나타날 수 있음(DDXPlus) · 이 병을 가르는 검사(catalog).
+// 연결은 '지식상 관련'만 표시한다(원인이라는 뜻 아님): 진단 기준 안의 관찰 · 지침상 나타날 수 있는 소견(지침 인용) · 이 병에서 나타날 수 있음(DDXPlus) · 이 병을 가르는 검사(catalog).
 // 확정 진단과 원래 있던 병(기록된 확진)만 넣는다(의심·검사 중인 병은 지도에 넣지 않음). 의사 승인 기록(buildPatientRecord)에 담겨 환자 앱으로 간다.
 import { relationsOf } from './explain89.js'
 import { conceptOfFinding } from './symptomVocab.js'
@@ -12,7 +12,8 @@ export const DX_MM = {
 }
 
 export const LINK_KO = {
-  CRITERION: '진료 지침에서 이 병을 볼 때 확인하는 증상이에요',
+  CRITERION: '진료 지침이 이 병을 확인할 때 보는 항목이에요',
+  GUIDELINE: '진료 지침에 이 병에서 나타날 수 있다고 적힌 증상이에요',
   MAY_PRESENT: '이 병에서 나타날 수 있는 증상이에요',
   TEST: '이 병인지 가르는 검사예요',
 }
@@ -31,10 +32,10 @@ export function buildHealthMap({ findings, tests, confirmed, guidelines, known =
       const cid = conceptOfFinding(f)
       if (!cid || !mm) continue
       const rs = relationsOf(cid).filter((x) => x.mm === mm && x.match !== 'BROADER')
-      const link = rs.some((x) => x.role === 'CRITERION_FINDING') ? 'CRITERION' : rs.some((x) => x.role === 'MAY_PRESENT') ? 'MAY_PRESENT' : null
+      const link = rs.some((x) => x.role === 'CRITERION_FINDING') ? 'CRITERION' : rs.some((x) => x.role === 'GUIDELINE_COMPATIBLE') ? 'GUIDELINE' : rs.some((x) => x.role === 'MAY_PRESENT') ? 'MAY_PRESENT' : null
       if (!link) continue
       const name = f.implied_from ? `${f.label}('${f.implied_from}' 기록에서)` : (f.symptom || f.label)
-      symptoms.push({ name, link, link_ko: LINK_KO[link], source: link === 'CRITERION' ? '진료 지침' : 'DDXPlus 질환 정의' })
+      symptoms.push({ name, link, link_ko: LINK_KO[link], source: link === 'MAY_PRESENT' ? 'DDXPlus 질환 정의' : '진료 지침' })
       linkedSyms.add(name)
     }
     const tx = tests.filter((t) => t.result && (TESTS[t.key]?.distinguishes || []).includes(c.name))
