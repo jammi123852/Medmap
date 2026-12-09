@@ -1,0 +1,37 @@
+"""89회차 판정 취약성 시험."""
+from medmap_demo.speech import public_demo87 as P
+from medmap_demo.vcore import fragility as FR
+from medmap_demo.vcore import mds
+
+
+def _pe():
+    p = mds.packs()["MM:PE"]
+    return (p, *mds.build_tree(p, "criteria"))
+
+
+def test_met_by_single_path_hinges_on_one_fact():
+    _p, root, leaves = _pe()
+    st = {n: "U" for n in leaves}
+    st.update(ctpa_segmental_or_proximal_defect="T", pe_prob_intermediate_or_high="T")
+    fr = FR.fragility(root, leaves, st)
+    assert fr["state"] == "MET" and fr["min_flips"] == 1
+    assert {tuple(h["flip"]) for h in fr["flip_sets"]} == {("ctpa_segmental_or_proximal_defect",), ("pe_prob_intermediate_or_high",)}
+
+
+def test_two_independent_paths_need_two_flips():
+    _p, root, leaves = _pe()
+    st = {n: "T" for n in leaves}   # CTPA 경로와 V/Q 경로가 둘 다 충족
+    fr = FR.fragility(root, leaves, st)
+    assert fr["min_flips"] == 2
+
+
+def test_undetermined_has_no_fragility():
+    _p, root, leaves = _pe()
+    fr = FR.fragility(root, leaves, {n: "U" for n in leaves})
+    assert fr["state"] == "UNDETERMINED" and fr["min_flips"] is None
+
+
+def test_public_review_reports_fragility():
+    r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간이라 폐색전증 확정합니다")
+    fr = r["review"]["fragility"]
+    assert fr["min_flips"] == 1 and fr["flip_sets"]

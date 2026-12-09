@@ -88,3 +88,57 @@
 | PAIR_TARGET | 315 | 2.2 | 42.5 | 1.15 | 57.8 | 0 |
 | SINGLE_TARGET | 147 | 21.1 | 21.1 | 0.66 | 37.4 | 0 |
 
+
+## 4. 판단 지식 자동 검증기 — `tools/kb_verify89.py` → `outputs/kb_verify89.json`
+
+검사 대상: 진단 기준 경로 16 · 기각 경로 7 · 중증도·안전 경로 8 · 진단×기각 쌍 15. 조건 배정 전수(정확), 수치 범위·같은 검사 범주 배타·정의상 배타 코드(`knowledge/exclusive_codes89.yaml`) 반영.
+
+| 검사 | 건수 |
+|---|---|
+| V1 | 0 |
+| V2 | 10 |
+| V3 | 0 |
+| V3U | 1 |
+| V4 | 0 |
+| V5 | 0 |
+
+V2 진단 기준과 기각 조합이 동시에 참이 되는 상태(지식 작성자 검토 대상 — 자동 수정 안 함):
+
+| 질환 | 진단 기준 경로 | 기각 경로 | 동시에 참인 예시(참 조건) |
+|---|---|---|---|
+| MM:COPD | C1 임상 맥락 + 기관지확장제 후 FEV1/FVC < 0.7 | R1 기관지확장제 전 FEV1/FVC ≥ 0.7 — 지침상 COPD 배제에 쓸 수 있음(의사 확인) | MM:CC_DYSPNEA, spiro_postbd_fev1_fvc_lt_0_7, spiro_prebd_fev1_fvc_ge_0_7 |
+| MM:HEART_FAILURE | C1 증상·징후 + 심장 구조·기능 이상 + 객관적 울혈 | R1 (비급성) 나트륨이뇨펩타이드 정상 + 비만 아님 — 심부전 가능성 낮음(다른 진단 고려) | MM:CARDIAC_STRUCTURAL_ABNORMALITY_DOCUMENTED, MM:HEART_FAILURE_SIGNS, MM:HF_SETTING_NONACUTE, MM:OBJECTIVE_CONGESTION, bnp_lt_35 |
+| MM:HEART_FAILURE | C1 증상·징후 + 심장 구조·기능 이상 + 객관적 울혈 | R2 (급성) 나트륨이뇨펩타이드 정상 + 낮게 나올 수 있는 조건(말기 비대상성·비만·급성 폐부종·우심부전) 없음 — 급성 심부전 배제 | MM:CARDIAC_STRUCTURAL_ABNORMALITY_DOCUMENTED, MM:HEART_FAILURE_SIGNS, MM:HF_SETTING_ACUTE, MM:OBJECTIVE_CONGESTION, bnp_lt_100 |
+| MM:HEART_FAILURE | C2 (비급성) 증상·징후 + 심장 구조·기능 이상 + 나트륨이뇨펩타이드 상승(BNP ≥35 또는 NT-proBNP ≥125 pg/mL) | R1 (비급성) 나트륨이뇨펩타이드 정상 + 비만 아님 — 심부전 가능성 낮음(다른 진단 고려) | MM:CARDIAC_STRUCTURAL_ABNORMALITY_DOCUMENTED, MM:HEART_FAILURE_SIGNS, MM:HF_SETTING_NONACUTE, bnp_ge_35, ntprobnp_lt_125 |
+| MM:HEART_FAILURE | C3 (급성) 증상·징후 + 심장 구조·기능 이상 + 나트륨이뇨펩타이드 상승(BNP ≥100 또는 NT-proBNP ≥300 pg/mL) | R2 (급성) 나트륨이뇨펩타이드 정상 + 낮게 나올 수 있는 조건(말기 비대상성·비만·급성 폐부종·우심부전) 없음 — 급성 심부전 배제 | MM:CARDIAC_STRUCTURAL_ABNORMALITY_DOCUMENTED, MM:HEART_FAILURE_SIGNS, MM:HF_SETTING_ACUTE, bnp_ge_100, ntprobnp_lt_300 |
+| MM:PE | C1 CTPA 분절 이상 근위부 결손 + 임상 확률 중간·높음(진단 수용, ESC I B) | R3 관류 스캔 정상(진단 기각 권고, ESC I A) | ctpa_segmental_or_proximal_defect, pe_prob_intermediate_or_high, perfusion_scan_normal |
+| MM:PE | C1 CTPA 분절 이상 근위부 결손 + 임상 확률 중간·높음(진단 수용, ESC I B) | R4 D-dimer 음성 + 임상 확률 낮음·중간(배제 고려, ESC IIa B) | ctpa_segmental_or_proximal_defect, ddimer_negative_reported, pe_prob_intermediate_or_high, pe_prob_not_high |
+| MM:PE | C2 V/Q 스캔 고확률(진단 수용 고려, ESC IIa B) | R1 CTPA 정상 + 임상 확률 낮음·중간(진단 기각 권고, ESC I A) | ctpa_normal, pe_prob_not_high, vq_high_probability |
+| MM:PE | C2 V/Q 스캔 고확률(진단 수용 고려, ESC IIa B) | R2 CTPA 정상 + 임상 확률 높음(기각 고려 IIa B — 추가 영상 고려 가능) | ctpa_normal, pe_prob_high, vq_high_probability |
+| MM:PE | C2 V/Q 스캔 고확률(진단 수용 고려, ESC IIa B) | R4 D-dimer 음성 + 임상 확률 낮음·중간(배제 고려, ESC IIa B) | ddimer_negative_reported, pe_prob_not_high, vq_high_probability |
+
+그 밖:
+- V3U MM:COPD_EXACERBATION severity S1: 입력 출처 확인 필요 — 등록 규칙상 다른 계층이 만든다고 허용된 이름이나 이 경로에서 생성 확인 안 됨 (rome_moderate_criteria_met)
+
+해석(그대로): PE 는 서로 다른 영상 결과가 엇갈릴 때(CTPA 결손 + 관류 스캔 정상 등) 어느 쪽을 따를지 지식에 순서가 없음. 심부전 '나트륨이뇨펩타이드 정상'이 'BNP 또는 NT-proBNP 중 하나라도 낮음'으로 정의돼 두 검사가 엇갈리면 상승·정상이 동시에 참. COPD 는 기관지확장제 전 ≥0.7·후 <0.7 이 논리상 가능(생리적으로 드묾 — 지식에 순서 제약 없음).
+검증기 자체 확인: 결함을 일부러 넣은 합성 지식 변이 시험 11개 통과(`tests/test_kb_verify89.py` — 수치 모순·범주 배타·부정 충돌·동시 충족·출처 없는 안전 규칙·정의 안 된 이름·배타 묶음 유무). 1차 실행의 오탐 3종(검사 참고범위 이름 패턴·급성/비급성 맥락 배타·Rome 합성 이름)은 코드 근거를 확인해 고침 — Rome 은 '출처 확인 필요(V3U)'로 따로 둠.
+
+## 5. 판정 취약성 — `demo/medmap_demo/vcore/fragility.py` (공개 코어 판단 검증 화면에 표시)
+
+정의: 진단 기준 판정(충족·불충족)이 바뀌려면 기록된 사실이 최소 몇 개 틀려야 하는가(정확 계산, 수치 모순 상태 제외, 확률 없음). 평가: 질환마다 진단 기준 조건이 모두 확인된 일관된 배정 전부(균등 열거 — 임상 분포 아님).
+
+| 질환 | 조건 수 | 상태 수 | 충족 중 사실 1개로 바뀜 | 불충족 중 1개로 바뀜 | 충족 분포 |
+|---|---|---|---|---|---|
+| MM:COPD | 5 | 32 | 15/15 | 16/17 | {"1": 15} |
+| MM:COPD_EXACERBATION | 5 | 32 | 9/9 | 15/23 | {"1": 9} |
+| MM:HEART_FAILURE | 11 | 1152 | 487/513 | 477/639 | {"2": 26, "1": 487} |
+| MM:IRON_DEFICIENCY | 4 | 16 | 7/7 | 8/9 | {"1": 7} |
+| MM:IRON_DEFICIENCY_ANEMIA | 2 | 4 | 1/1 | 2/3 | {"1": 1} |
+| MM:LUNG_CANCER | 1 | 2 | 1/1 | 1/1 | {"1": 1} |
+| MM:MYOCARDIAL_INFARCTION | 7 | 128 | 31/31 | 63/97 | {"1": 31} |
+| MM:PE | 3 | 8 | 4/5 | 3/3 | {"2": 1, "1": 4} |
+| MM:PNEUMONIA | 2 | 4 | 1/1 | 2/3 | {"1": 1} |
+| MM:T2D | 6 | 64 | 27/44 | 19/20 | {"3": 3, "2": 14, "1": 27} |
+
+- 합계: 충족 583/627 · 불충족 606/815 이 사실 하나에 기댐. 지침 진단 기준이 대부분 'A 그리고 B' 연결이라 생기는 구조 — 분포 자체는 성과가 아니고, 사례마다 **어느 사실이 판정을 떠받치는지** 보여 주는 것이 용도.
+- 독립 확인: 찾은 뒤집기 조합 3505건을 단순 재귀 평가로 다시 계산 — 판정이 안 바뀐 경우·더 작은 조합으로 바뀐 경우 0건.

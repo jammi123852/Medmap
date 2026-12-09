@@ -142,6 +142,8 @@ function PublicReview({ r }) {
       <p data-testid="jv-public-state"><b>{CRIT_KO[c.state] ?? c.state}</b></p>
       {(c.satisfied_or_missing_paths ?? []).length > 0 && c.state !== 'MET' && (
         <ul data-testid="jv-public-paths">{c.satisfied_or_missing_paths.map((p, i) => <li key={i}>{`충족하려면 필요: ${p.join(' + ')}`}</li>)}</ul>)}
+      {r?.fragility?.min_flips && (
+        <p data-testid="jv-public-fragility">{`판정 취약성: 기록된 사실 ${r.fragility.min_flips}개가 틀리면 이 판정이 바뀝니다 — ${r.fragility.flip_sets.map((f) => f.facts.join(' + ')).join(' / ')}`}</p>)}
       {r?.next_checks?.first && (
         <p data-testid="jv-public-next">{`다음 확인(평균 확인 수 최소): ${r.next_checks.first} — 평균 ${r.next_checks.expected}개로 판정 확정 · 정해진 순서대로면 ${r.next_checks.fixed_order_expected}개`}</p>)}
       {(r?.next_checks?.decisive_set ?? []).length > 0 && (

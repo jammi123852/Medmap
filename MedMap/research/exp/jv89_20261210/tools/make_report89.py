@@ -11,6 +11,58 @@ d = cov["ddxplus_evidences"]
 s = lambda k: sc[k]
 pt_v, pa_v, pt_f, pa_f = s("PAIR_TARGET|vocab"), s("PAIR_ANY|vocab"), s("PAIR_TARGET|full"), s("PAIR_ANY|full")
 pt_c = s("PAIR_TARGET|common")
+def sec45():
+    kv = json.loads((HERE / "outputs/kb_verify89.json").read_text(encoding="utf-8"))
+    fr = json.loads((HERE / "outputs/fragility_result.json").read_text(encoding="utf-8"))
+    sm, stt = kv["summary"], kv["stats"]
+    v2 = [i for i in kv["issues"] if i["check"] == "V2"]
+    rows = "\n".join(f"| {i['disease']} | {i['criteria']} {i['criteria_label']} | {i['refuting']} {i['refuting_label']} | {', '.join(i['witness_true'])} |" for i in v2)
+    other = "\n".join(f"- {i['check']} {i['disease']} {i.get('group', '')} {i.get('path', '')}: {i['msg']} ({', '.join(i.get('leaves') or [i.get('literal', '')])})" for i in kv["issues"] if i["check"] != "V2")
+    tot = {"MET": [0, 0], "NOT_MET": [0, 0]}
+    frows = []
+    chk = fail = 0
+    for k, v in fr.items():
+        if "skipped" in v:
+            frows.append(f"| {k} | 건너뜀({v['skipped']}) | | | | |")
+            continue
+        m1, mt, n1, nt = v["MET"].get("1", 0), sum(v["MET"].values()), v["NOT_MET"].get("1", 0), sum(v["NOT_MET"].values())
+        tot["MET"][0] += m1; tot["MET"][1] += mt; tot["NOT_MET"][0] += n1; tot["NOT_MET"][1] += nt
+        chk += v["independent_checks"]; fail += v["independent_failures"]
+        frows.append(f"| {k} | {v['n_leaves']} | {v['n_states']} | {m1}/{mt} | {n1}/{nt} | {json.dumps(v['MET'], ensure_ascii=False)} |")
+    return f"""
+## 4. 판단 지식 자동 검증기 — `tools/kb_verify89.py` → `outputs/kb_verify89.json`
+
+검사 대상: 진단 기준 경로 {stt.get('paths_criteria')} · 기각 경로 {stt.get('paths_refuting')} · 중증도·안전 경로 {stt.get('paths_severity')} · 진단×기각 쌍 {stt.get('pairs_criteria_refuting')}. 조건 배정 전수(정확), 수치 범위·같은 검사 범주 배타·정의상 배타 코드(`knowledge/exclusive_codes89.yaml`) 반영.
+
+| 검사 | 건수 |
+|---|---|
+""" + "\n".join(f"| {k} | {v} |" for k, v in sm.items()) + f"""
+
+V2 진단 기준과 기각 조합이 동시에 참이 되는 상태(지식 작성자 검토 대상 — 자동 수정 안 함):
+
+| 질환 | 진단 기준 경로 | 기각 경로 | 동시에 참인 예시(참 조건) |
+|---|---|---|---|
+{rows}
+
+그 밖:
+{other}
+
+해석(그대로): PE 는 서로 다른 영상 결과가 엇갈릴 때(CTPA 결손 + 관류 스캔 정상 등) 어느 쪽을 따를지 지식에 순서가 없음. 심부전 '나트륨이뇨펩타이드 정상'이 'BNP 또는 NT-proBNP 중 하나라도 낮음'으로 정의돼 두 검사가 엇갈리면 상승·정상이 동시에 참. COPD 는 기관지확장제 전 ≥0.7·후 <0.7 이 논리상 가능(생리적으로 드묾 — 지식에 순서 제약 없음).
+검증기 자체 확인: 결함을 일부러 넣은 합성 지식 변이 시험 11개 통과(`tests/test_kb_verify89.py` — 수치 모순·범주 배타·부정 충돌·동시 충족·출처 없는 안전 규칙·정의 안 된 이름·배타 묶음 유무). 1차 실행의 오탐 3종(검사 참고범위 이름 패턴·급성/비급성 맥락 배타·Rome 합성 이름)은 코드 근거를 확인해 고침 — Rome 은 '출처 확인 필요(V3U)'로 따로 둠.
+
+## 5. 판정 취약성 — `demo/medmap_demo/vcore/fragility.py` (공개 코어 판단 검증 화면에 표시)
+
+정의: 진단 기준 판정(충족·불충족)이 바뀌려면 기록된 사실이 최소 몇 개 틀려야 하는가(정확 계산, 수치 모순 상태 제외, 확률 없음). 평가: 질환마다 진단 기준 조건이 모두 확인된 일관된 배정 전부(균등 열거 — 임상 분포 아님).
+
+| 질환 | 조건 수 | 상태 수 | 충족 중 사실 1개로 바뀜 | 불충족 중 1개로 바뀜 | 충족 분포 |
+|---|---|---|---|---|---|
+""" + "\n".join(frows) + f"""
+
+- 합계: 충족 {tot['MET'][0]}/{tot['MET'][1]} · 불충족 {tot['NOT_MET'][0]}/{tot['NOT_MET'][1]} 이 사실 하나에 기댐. 지침 진단 기준이 대부분 'A 그리고 B' 연결이라 생기는 구조 — 분포 자체는 성과가 아니고, 사례마다 **어느 사실이 판정을 떠받치는지** 보여 주는 것이 용도.
+- 독립 확인: 찾은 뒤집기 조합 {chk}건을 단순 재귀 평가로 다시 계산 — 판정이 안 바뀐 경우·더 작은 조합으로 바뀐 경우 {fail}건.
+"""
+
+
 L = f"""# 89회차 — 증상 어휘 통합 · 역할형 증상 관계 · 복합질환 최소 설명 (2026-12-10)
 
 > `tools/make_report89.py` 가 결과 파일에서 생성. 연구용 — 임상 성능 아님. 자료는 합성(DDXPlus validate, 개발 자료 — 공식 test 봉인 유지).
@@ -57,6 +109,6 @@ L = f"""# 89회차 — 증상 어휘 통합 · 역할형 증상 관계 · 복합
 **한계(주장 금지)**: 최소 설명은 DDXPlus 생성기와 같은 질환 지식을 사용 → 합성 자료 위 결과는 상한 확인이며 모델보다 낫다는 근거가 아님. 실제 환자 자료로 측정 안 함. 흉통은 DDXPlus 에서 '통증 위치' 속성이라 증상 관계에 직접 없음(최소 설명 계산에서 빠짐 — 화면에 표시).
 
 {tab}
-"""
+""" + sec45()
 (HERE / "REPORT.md").write_text(L, encoding="utf-8")
 print("REPORT.md", len(L))

@@ -22,6 +22,7 @@ os.environ.setdefault("MEDMAP_SUFFICIENT_BACKEND", "vector")
 from . import parse87 as P  # noqa: E402
 from ..vcore import mds  # noqa: E402
 from ..vcore import decisive  # noqa: E402
+from ..vcore import fragility as FR  # noqa: E402
 
 STATE_KO = {"MET": "충족", "NOT_MET": "불충족", "UNDETERMINED": "판정 불가(정보 부족)"}
 STAGE_KO = {"SUSPECTED": "의심", "WORKING": "잠정", "CONFIRMED": "확정", "RULED_OUT": "배제"}
@@ -121,6 +122,10 @@ def review(case, pack):
         if which == "criteria" and a["state"] == "UNDETERMINED":
             out["next_checks"] = next_checks(pack, st, leaves, F)
         label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or n for n in leaves}
+        if which == "criteria" and a["state"] in ("MET", "NOT_MET"):   # 89회차: 판정 취약성(바뀌려면 틀려야 하는 기록 사실 최소 수)
+            fr = FR.fragility(root, leaves, st)
+            out["fragility"] = {"min_flips": fr["min_flips"], "n_observed": fr["n_observed"], "exact": fr["exact"], "min_flips_gt": fr.get("min_flips_gt"),
+                                "flip_sets": [{"facts": [f"{label[n]}({'있음' if st[n] == 'T' else '없음'})" for n in h["flip"]], "to": h["to"]} for h in fr["flip_sets"][:4]]}
         out[which] = {"state": a["state"], "satisfied_or_missing_paths": [[f"{label[k]}{'' if v == 'T' else ' 없음'}" for k, v in p.items()] for p in a["sat_paths"][:4]],
                       "unknown": [label[x] for x in a["unknown_leaves"]], "evidence": {label[n]: f"{st[n]} · {why[n]}" for n in leaves if st[n] != "U"},
                       "paths_def": [{"id": c["id"], "label": c.get("label_ko"), "source": (c.get("source") or {}).get("id")} for c in pack.get(which) or []]}
@@ -177,6 +182,9 @@ def render(r):
             if c["state"] == "UNDETERMINED":
                 for p in c["satisfied_or_missing_paths"]:
                     L.append(f"    충족하려면 필요: {' + '.join(p)}")
+        fr = rv.get("fragility")
+        if fr and fr.get("min_flips"):
+            L.append(f"  판정 취약성: 기록된 사실 {fr['min_flips']}개가 틀리면 판정이 바뀜 — 예: {' + '.join(fr['flip_sets'][0]['facts'])}")
         nc = rv.get("next_checks")
         if nc and nc.get("first"):
             L.append(f"  다음 확인(평균 확인 수 최소): {nc['first']} — 평균 {nc['expected']}개로 확정(파일 순서대로면 {nc['fixed_order_expected']}개)")
