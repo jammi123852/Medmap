@@ -67,6 +67,8 @@ bash MedMap/code/scripts/run_full_demo.sh   # → http://127.0.0.1:8790/#/consul
 | 환자 말 → 증상 | — | 한국어 자유문장 → 증상 항목(규칙 사전·결정적, 부정은 좁은 범위만) | [`intake/mapper.py`](MedMap/code/medmap/intake/mapper.py) |
 | 점수 규칙 연결(88회차) | 점수를 의사가 따로 계산·입력 | 2단계 Wells 를 **점수형 파생 규칙**(YAML)으로 — 항목 참·거짓·모름 → 점수 범위 → 구간이 확정될 때만 PE-likely/unlikely. 예: 맥박·수술·DVT 병력 + D-dimer 음성 배제 발화에서 ESC 안전 경고가 새로 나옴 | [`derived_documentation.yaml`](demo/medmap_demo/knowledge/derived_documentation.yaml) · [`parse87.py`](demo/medmap_demo/speech/parse87.py) |
 | 판독문 → 진단 기준(88회차) | 판독문을 사람이 읽어 입력 | 영문 CT 판독문 → 급성 PE 문장 분류(EXP-02 v3b, Ext-PE TEST F1 0.875) → CTPA 범주 제안 → 의사 확인 후 진단 검토 | [`api_report.py`](MedMap/code/integration/medmap_integration/api_report.py) · [`pe_rules_v3.py`](MedMap/research/exp/exp02_mimic_graph/pe_rules_v3.py) |
+| 증상 어휘 한 코드 체계(89회차) | 앱마다 다른 증상 이름 | 환자 앱 105·DDXPlus 223·발화 해석기 64 어휘 → 개념 하나(SX:/RF:) → HPO 코드·판단 엔진 관찰 코드(의미가 같은 것만). 환자 앱 '숨이 참'처럼 이름만 달라 엔진에서 빠지던 결함 수정 | [`symptomVocab.js`](MedMap/code/medmap-web/src/consult/symptomVocab.js) · [`build_vocab89.py`](MedMap/research/exp/jv89_20261210/tools/build_vocab89.py) |
+| 증상 설명 조합(89회차) | 단일 질환 순위 | 관찰 증상을 가장 적은 질환 조합으로 설명(최소 피복 전수, Reggia 파시모니 이론 적용 — 새 알고리즘 아님) → 질환 하나로 안 되면 동반 질환 검토 표시, 소견 → 역할(나타날 수 있음·위험 요인·진단 기준 안의 관찰) → 출처 탐색. 합성 두 질환 혼합에서 같은 후보 수 기준 정답 쌍 포함은 제품 모델보다 높지만, 정답 쌍 하나를 집어내는 것은 모델 상위 2 보다 낮음 — 같은 DDXPlus 지식을 써서 생긴 상한([결과](MedMap/research/exp/jv89_20261210/REPORT.md)) | [`explain89.js`](MedMap/code/medmap-web/src/consult/explain89.js) |
 | 시점 안전 | 기록 시점 약함 | 결과 확인 시각 이후 정보는 판단에 쓰지 않음 | [`lab_results.py`](MedMap/code/integration/medmap_integration/lab_results.py) |
 | 진료 전·중·후 연결 | 진료실 안 | 환자 앱 기록 → 1회용 코드 연결 → 진료 전 기록(서버가 형식·SHA-256 재검사) → 진료 중 검토 → 의사 승인 기록을 환자 앱으로 | [`src/app/`](MedMap/code/medmap-web/src/app/) · [`api_link.py`](MedMap/code/integration/medmap_integration/api_link.py) |
 
@@ -394,6 +396,7 @@ cd .. && python -m unittest discover -s tests        # 백엔드 (dist 가 있�
 - **DDXPlus**: Fansi Tchango A., Goel R., Wen Z., Martel J., Ghosn J. *DDXPlus: A New Dataset for Automatic Medical Diagnosis.* NeurIPS 2022 Datasets and Benchmarks Track. 데이터: figshare, doi:10.6084/m9.figshare.20043374, **CC BY 4.0**.
   - 이 저장소는 DDXPlus의 질문 사전(`MedMap/code/data/ddxplus/en/release_evidences.json`, 원본 그대로)을 포함합니다.
   - 질문·질환명은 **한국어로 번역·변형**해 사용했습니다(`MedMap/code/medmap/data/`, `MedMap/code/medmap/intake/`). 학습 모델(`MedMap/code/exp/step16b_*`)은 DDXPlus 학습 데이터로 만들었습니다.
+  - 89회차: DDXPlus 질환 정의(`release_conditions.json`)의 증상·선행요인을 역할 관계(나타날 수 있음·위험 요인)로 변환해 사용합니다(`MedMap/research/exp/jv89_20261210/outputs/relations89.json`). 진단 기준에는 넣지 않습니다.
 - **음성**: OpenAI Whisper(Radford et al., 2022, *Robust Speech Recognition via Large-Scale Weak Supervision*, MIT) · faster-whisper / CTranslate2(MIT) · Silero VAD(MIT). 모델 가중치는 포함하지 않았습니다.
 - **연구 단계에서 사용한 외부 자료**(가공 결과는 포함하지 않고 수집·분석 스크립트만 포함):
   - Human Phenotype Ontology(hpo.jax.org)

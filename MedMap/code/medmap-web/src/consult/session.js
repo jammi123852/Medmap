@@ -1,7 +1,7 @@
 // 진료 세션 상태(순수 함수). 발화 조각·사건 → 상태 갱신. 엔진 호출은 useConsult(훅)가 담당.
 import { extractSegment } from './extract.js'
 import { TESTS } from './catalog.js'
-import { TIMELINE_SYMPTOMS } from './lexicon.js'
+import { symptomMeta, impliedMeta } from './symptomVocab.js'
 
 const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 const isoOf = (e) => `${e.date}T${e.time || '12:00'}:00+09:00`
@@ -9,16 +9,19 @@ const isoOf = (e) => `${e.date}T${e.time || '12:00'}:00+09:00`
 // 환자 앱 시계열 기록 → 증상별 최신 상태 소견(사전 입력). 원 기록은 previsit.timeline 그대로 화면 '증상 경과'에 쓴다.
 export function previsitFindings(patient) {
   const out = new Map()
+  // 89회차: 이름 → 통합 어휘(symptomVocab) → 소견. 같은 소견의 다른 이름('숨이 참'·'숨참'·'호흡곤란')은 한 소견으로 묶어 가장 최근 기록을 쓴다.
   const bySym = new Map()
   for (const e of patient.previsit?.timeline || []) {
-    if (!bySym.has(e.symptom)) bySym.set(e.symptom, [])
-    bySym.get(e.symptom).push(e)
-  }
-  for (const [sym, es] of bySym) {
-    const meta = TIMELINE_SYMPTOMS[sym]
+    const meta = symptomMeta(e.symptom)
     if (!meta) continue
+    if (!bySym.has(meta.id)) bySym.set(meta.id, { meta, es: [] })
+    bySym.get(meta.id).es.push(e)
+  }
+  for (const { meta: meta0, es } of bySym.values()) {
     const sorted = [...es].sort((a, b) => isoOf(a).localeCompare(isoOf(b)))
     const last = sorted[sorted.length - 1]
+    const sym = last.symptom
+    const meta = symptomMeta(sym) || meta0 // 가장 최근 기록 이름의 상태 규칙(absentWhen 등)을 쓴다
     // '불확실'(환자가 잘 모르겠다고 함)은 있음·없음 어느 쪽으로도 넣지 않는다. unknownWhen = 변화 정보가 없어 엔진 판단에 못 쓰는 값
     if (last.change === '불확실') { out.set(meta.id, { id: meta.id, label: meta.label, engine: null, status: 'UNCERTAIN', source: 'PREVISIT', at: isoOf(last), t: 0, symptom: sym }); continue }
     const absent = last.change === '없음' || last.change === '없어짐' || (meta.absentWhen || []).includes(last.change) // V9: 없어짐 = 소실(지금 없음)
@@ -26,8 +29,18 @@ export function previsitFindings(patient) {
     out.set(meta.id, {
       id: meta.id, label: meta.label, engine: (meta.unknownWhen || []).includes(last.change) ? null : meta.engine, status: absent ? 'ABSENT' : 'PRESENT', source: 'PREVISIT',
       baseline: !absent && sorted.some((e) => e.change === '평소와 같음'), onset: start ? `${md(start.date)} 시작` : null,
-      at: isoOf(last), t: 0, intensity: last.intensity, symptom: sym,
+      at: isoOf(last), t: 0, intensity: last.intensity, symptom: sym, concept: meta.concept || null,
     })
+  }
+  // 상위 개념 함의(있음일 때만): '조금만 움직여도 숨이 참' 있음 → 호흡곤란 있음. 없음은 전파하지 않는다(세부 증상 없음 ≠ 상위 증상 없음).
+  // 환자가 상위 증상을 따로 기록했으면 그 기록이 우선이다.
+  for (const f of [...out.values()]) {
+    if (f.status !== 'PRESENT' || !f.concept) continue
+    for (const cid of symptomMeta(f.symptom)?.implies || []) {
+      const m = impliedMeta(cid)
+      if (!m || out.has(m.id)) continue
+      out.set(m.id, { id: m.id, label: m.label, engine: m.engine, status: 'PRESENT', source: 'PREVISIT', at: f.at, t: 0, symptom: f.symptom, concept: cid, implied_from: f.label })
+    }
   }
   return out
 }

@@ -1,0 +1,44 @@
+// 89회차 통합 증상 어휘: 환자 앱 이름 → 엔진 입력 연결 시험
+import { describe, it, expect } from 'vitest'
+import { symptomMeta, conceptIdOf } from './symptomVocab.js'
+import { previsitFindings } from './session.js'
+import friend from './friendSymptoms.json'
+
+const tl = (rows) => ({ previsit: { timeline: rows.map(([symptom, change, date = '2026-12-08', time = '09:00']) => ({ symptom, change, date, time })) } })
+
+describe('통합 증상 어휘', () => {
+  it("'숨이 참'(문진 DDXPlus 이름) → 호흡곤란 엔진 코드(88회차 결함 수정)", () => {
+    expect(symptomMeta('숨이 참')).toMatchObject({ id: 'dyspnea', engine: 'MM:CC_DYSPNEA' })
+    expect(symptomMeta('숨이  참')).toMatchObject({ engine: 'MM:CC_DYSPNEA' }) // 띄어쓰기 차이
+    const f = previsitFindings(tl([['숨이 참', '시작']]))
+    expect(f.get('dyspnea')).toMatchObject({ status: 'PRESENT', engine: 'MM:CC_DYSPNEA', concept: 'SX:DYSPNEA' })
+  })
+  it('기존 대응표가 우선(가래 평소와 같음 → 가래 증가 없음 규칙 유지)', () => {
+    const f = previsitFindings(tl([['가래', '평소와 같음']]))
+    expect(f.get('sputum_increase')).toMatchObject({ status: 'ABSENT', engine: 'MM:COUGH_SPUTUM_INCREASE' })
+  })
+  it('같은 소견의 다른 이름은 한 줄로, 가장 최근 기록 기준', () => {
+    const f = previsitFindings(tl([['숨이 참', '시작', '2026-12-06'], ['호흡곤란', '좋아짐', '2026-12-07'], ['숨참', '없어짐', '2026-12-08']]))
+    expect([...f.values()].filter((x) => x.id === 'dyspnea')).toHaveLength(1)
+    expect(f.get('dyspnea').status).toBe('ABSENT')
+  })
+  it('상위 개념 함의는 있음일 때만', () => {
+    const on = previsitFindings(tl([['조금만 움직여도 숨이 참', '시작']]))
+    expect(on.get('dyspnea')).toMatchObject({ status: 'PRESENT', engine: 'MM:CC_DYSPNEA', implied_from: '조금만 움직여도 숨이 참' })
+    const off = previsitFindings(tl([['조금만 움직여도 숨이 참', '없음']]))
+    expect(off.has('dyspnea')).toBe(false)
+    const own = previsitFindings(tl([['조금만 움직여도 숨이 참', '시작'], ['호흡곤란', '없음']]))
+    expect(own.get('dyspnea').status).toBe('ABSENT') // 환자가 직접 기록한 상위 증상이 우선
+  })
+  it('엔진 코드는 의미가 같은 것만 — 엔진 미반영 소견은 engine null', () => {
+    expect(symptomMeta('두통')).toMatchObject({ engine: null, concept: 'SX:HEADACHE' })
+    expect(symptomMeta('가슴 답답함').engine).toBeNull()
+    expect(symptomMeta('쓰러질 것 같은 어지러움')).toMatchObject({ id: 'syncope', engine: 'MM:CC_SYNCOPE' })
+    expect(symptomMeta('모르는 이름')).toBeNull()
+  })
+  it('팀원 환자 앱 어휘 105개 전부 개념 연결', () => {
+    const miss = friend.names.filter((n) => !conceptIdOf(n))
+    expect(miss).toEqual([])
+    expect(friend.names.length).toBe(105)
+  })
+})

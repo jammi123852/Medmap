@@ -3,6 +3,7 @@ import CorrectionForm from './Correction.jsx'
 // 진료 시작: 오늘 진료 대기 목록 → 환자 기본 정보·과거력·사전 입력. 합성 환자만.
 import { PATIENTS, SCENARIO_COPD_PE } from './scenario.js'
 import { previsitFindings } from './session.js'
+import ExplainPanel from './ExplainPanel.jsx'
 import SymptomCourse from './SymptomCourse.jsx'
 
 const sexKo = (s) => (s === 'M' ? '남' : s === 'F' ? '여' : '')
@@ -90,9 +91,16 @@ export function PatientChart({ patient, onStart, onBack, visits = { status: 'ok'
           <h2>지금 상태</h2>
           <ul className="cs-previsit">
             {[...previsitFindings(patient).values()].map((f) => (
-              <li key={f.id}><strong>{f.label}</strong><span>{f.status === 'UNCERTAIN' ? '잘 모르겠다고 함' : f.status === 'ABSENT' ? '없음' : [f.baseline ? '평소부터 있음' : '있음', f.onset, f.intensity != null ? `점수 ${f.intensity}` : null].filter(Boolean).join(', ')}</span></li>
+              <li key={f.id}><strong>{f.label}</strong><span>{f.status === 'UNCERTAIN' ? '잘 모르겠다고 함' : f.status === 'ABSENT' ? '없음' : [f.baseline ? '평소부터 있음' : '있음', f.onset, f.intensity != null ? `점수 ${f.intensity}` : null].filter(Boolean).join(', ')}</span>
+                <em className={f.engine ? 'cs-tag cs-tag--engine' : 'cs-tag'} data-testid="previsit-engine">{f.status === 'UNCERTAIN' ? '판단에 안 씀' : f.engine ? '판단 엔진 입력' : '엔진 미반영'}</em>
+                {f.implied_from && <span className="muted">'{f.implied_from}' 기록에서</span>}
+                {f.symptom && f.symptom !== f.label && !f.implied_from && <span className="muted">환자 표현 '{f.symptom}'</span>}</li>
             ))}
           </ul>
+        </section>
+        <section className="cs-chart__wide">
+          <div className="cs-block__head"><h2>증상 설명 조합</h2><span className="muted">가장 적은 질환으로 설명 · 동반 질환 검토</span></div>
+          <ExplainPanel findings={[...previsitFindings(patient).values()]} />
         </section>
         <section className="cs-chart__wide">
           <div className="cs-block__head"><h2>MedMap 방문 기록</h2><span className="muted">서버 저장본</span></div>

@@ -218,6 +218,9 @@ body:has(.consult) { background: #F2F4F5; }
 .cs-previsit { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--c-rule); }
 .cs-previsit li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--c-rule); font-size: 14.5px; }
 .cs-previsit li span { color: var(--c-ink-2); }
+.cs-previsit li > :nth-child(n+3) { grid-column: 2; margin-top: -8px; }
+.cs-tag { font-style: normal; font-size: 13px; color: var(--c-ink-2); }
+.cs-tag--engine { color: var(--c-ink); font-weight: 600; }
 .cs-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .cs-summary { display: grid; grid-template-columns: 1fr 1fr; background: var(--c-sheet); border: 1px solid var(--c-rule); border-radius: var(--r-cell); }
 .cs-summary > section { padding: 16px 18px; border-bottom: 1px solid var(--c-rule); }
@@ -816,3 +819,15 @@ body:has(.consult) { background: #F2F4F5; }
 /* V9: 환자 기록 미리보기 — 판정 근거 */
 .pr-why { margin-top: 6px; font-size: 15px; } .pr-why > span { font-weight: 700; } .pr-why ul { margin: 2px 0 0; padding-left: 18px; }
 .lk-sum { margin: 6px 0; } .lk-sum summary { cursor: pointer; font-weight: 600; } .lk-sum pre { white-space: pre-wrap; font: inherit; font-size: 14px; max-height: 260px; overflow: auto; padding: 8px 10px; background: var(--c-bg-2, #f6f7f9); border-radius: 6px; }
+
+/* 89회차 증상 설명 조합 */
+.ex89-lead { margin: 10px 0 8px; font-weight: 600; color: var(--c-ink); }
+.ex89-covers { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--c-rule); }
+.ex89-covers li { padding: 8px 0; border-bottom: 1px solid var(--c-rule); font-size: 15px; }
+.ex89-plus { color: var(--c-ink-3); }
+.ex89-src { color: var(--c-ink-2); font-size: 14.5px; margin: 8px 0; }
+.ex89-explore { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ex89-explore button { border: 1px solid var(--c-rule); background: none; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.ex89-explore button[aria-pressed='true'] { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
+.ex89-rel { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ex89-rel th, .ex89-rel td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--c-rule); }
