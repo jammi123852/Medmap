@@ -30,7 +30,7 @@
 ```bash
 pip install -r demo/requirements.txt
 python demo/run_demo.py                 # 예시 발화 5개
-pytest -q demo/tests                    # 시험 51개(GitHub Actions 에서 자동 실행)
+pytest -q demo/tests                    # 시험 53개(GitHub Actions 에서 자동 실행)
 ```
 자세한 설명·입출력 예시·공개 데모와 전체 엔진의 차이: [`demo/README.md`](demo/README.md)
 

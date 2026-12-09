@@ -540,6 +540,14 @@ def _assemble(raw, t, mentions, unparsed, at, age):
             if ctx and not any(o.get("b09_code") == ctx for o in obs):
                 obs.append({"oid": f"DERIVED:{ctx}", "obs_type": "symptom_finding", "b09_code": ctx, "name": ctx, "polarity": "PRESENT", "observed_at": at, "available_at": at,
                             "source": {"kind": "DOCTOR_UTTERANCE", "span": list(j["span"]), "text": j["said"]}, "derived": {"from": "judgment_wording"}})
+    # 파생 관측(88회차): 의사가 폐렴을 판단(배제 아님)한 발화에서 직접 말한 호흡기 증상·발열 → 의사 기록 폐렴 증상·징후(지침이 목록을 정하지 않음)
+    if any(j["disease_code"] == "MM:PNEUMONIA" and j["stage"] != "RULED_OUT" for j in judgments) \
+            and not any(o.get("b09_code") == "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED" for o in obs):
+        pna_src = [o for o in obs if o.get("polarity") == "PRESENT" and (o.get("b09_code") or o.get("finding_code")) in L.PNA_DOCTOR_CITED]
+        if pna_src:
+            obs.append({"oid": "DERIVED:PNA_DOCTOR_CITED", "obs_type": "symptom_finding", "b09_code": "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED",
+                        "name": "pneumonia symptoms/signs (doctor cited)", "polarity": "PRESENT", "observed_at": at, "available_at": at,
+                        "derived": {"from": [o["oid"] for o in pna_src], "source": L.PNA_DOCTOR_CITED_SOURCE}})
     # 판단: 의심·작업·확진 우선, 없으면 배제
     order = {"CONFIRMED": 0, "WORKING": 1, "SUSPECTED": 2, "RULED_OUT": 3}
     judgments.sort(key=lambda j: (order.get(j["stage"], 9), j["span"][0]))

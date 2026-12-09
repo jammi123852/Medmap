@@ -122,6 +122,11 @@ HF_TABLE6 = {"MM:CC_DYSPNEA": "Breathlessness", "FIND:ORTHOPNEA": "Orthopnoea", 
              "FIND:FATIGUE": "Fatigue, tiredness", "FIND:LEG_SWELLING": "Ankle swelling / Peripheral oedema", "FIND:UNILATERAL_LEG_SWELLING": None,
              "FIND:JVD": "Elevated jugular venous pressure", "FIND:S3": "Third heart sound (gallop rhythm)", "FIND:CRACKLES": "Pulmonary crepitations",
              "FIND:PALPITATION": "Palpitation", "FIND:WHEEZE": "Wheezing", "MM:CC_SYNCOPE": "Syncope", "FIND:TACHYCARDIA": "Tachycardia"}
+# 88회차: 폐렴 지침(B09-CAP19)은 증상 목록을 정하지 않음("does not address the initial clinical diagnostic criteria") →
+# 증상·징후 조건(MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED)은 의사 기록으로 받는다. 의사가 같은 발화에서 폐렴을 판단하며
+# 직접 말한 아래 소견(있음)만 "의사가 기록한 폐렴 증상·징후"로 인정한다. 판단 없이 기침만 말하면 만들지 않는다.
+PNA_DOCTOR_CITED = {"MM:CC_COUGH", "MM:WORSENING_COUGH", "MM:COUGH_SPUTUM_INCREASE", "FIND:FEVER", "MM:CC_DYSPNEA", "MM:DYSPNEA_WORSENING"}
+PNA_DOCTOR_CITED_SOURCE = {"id": "B09-CAP19", "location": "Introduction", "quote": "signs and symptoms of pneumonia with radiographic confirmation"}
 HF_TABLE6_SOURCE = {"id": "ESC-HF-2021", "location": "Table 6 Symptoms and signs typical of heart failure", "file": "medmap_ext_data/guidelines/esc_hf_2021_dl/ESC-HF-2021.txt"}
 FIND_TO_ENGINE = {}
 

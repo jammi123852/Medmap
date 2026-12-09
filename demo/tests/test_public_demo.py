@@ -37,3 +37,15 @@ def test_speed_under_one_second():
     D.run("흉통 있고 폐색전증 의심")   # 예열
     r = D.run("기좌호흡이랑 야간 호흡곤란 있고 BNP 850으로 심부전 생각합니다")
     assert r["ms"] < 1000
+
+
+def test_pneumonia_doctor_cited_symptoms_meet_criteria():
+    # 88회차: 지침(B09-CAP19)이 증상 목록을 정하지 않음 → 의사가 폐렴 판단과 함께 말한 호흡기 증상·발열 = 의사 기록 증상·징후
+    r = D.run("기침 가래 심해지고 열 삼십팔 점 오 도, 흉부 X-ray에서 우하엽 침윤 보여서 폐렴으로 보고 치료하겠습니다")
+    assert r["review"]["criteria"]["state"] == "MET"
+
+
+def test_pneumonia_symptoms_not_derived_without_pneumonia_judgment():
+    from medmap_demo.speech import parse87 as P
+    out = P.parse("기침이랑 가래 늘어서 COPD 악화로 생각합니다", at="2026-12-09T10:00:00+00:00")
+    assert not any(o.get("b09_code") == "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED" for o in out["observations"])

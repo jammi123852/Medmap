@@ -6,7 +6,7 @@
 | 지난 지적 | 항목 | MedMap 대응 | 확인 방법 |
 |---|---|---|---|
 | 대용량 의존성 링크가 자리표시자라 공개 저장소만으로 실행 재현 불가 | 완성도 | `demo/` 는 외부 다운로드·자격 자료·GPU 없이 동작(pyyaml·numpy 만). 자리표시자 링크 없음 | `pip install -r demo/requirements.txt && python demo/run_demo.py` |
-| 실제 실행을 검증하지 못함 | 완성도 | 시험 51개(발화 해석 45 + 종단 6)와 GitHub Actions 자동 실행 | `pytest -q demo/tests`, Actions 탭 `demo-tests` |
+| 실제 실행을 검증하지 못함 | 완성도 | 시험 53개(발화 해석 45 + 종단 8)와 GitHub Actions 자동 실행 | `pytest -q demo/tests`, Actions 탭 `demo-tests` |
 | 학습 코드에 절대경로 포함 | 완성도 | `demo/` 는 파일 위치 기준 상대경로만 사용(공개 전 `/home/` 검사) | `grep -rn "/home/" demo` → 0건 |
 | 최상위 README 가 짧고 하위 문서와 어긋남 | 배경·기술 | 최상위 README 첫 절에 현재 상태·사용 흐름·실행법·결과 표를 두고 주차 기록으로 연결 | README §0 |
 | 지표의 분모·환자 분할·신뢰구간을 한눈에 추적하기 어려움 | 근거 | 결과 표마다 분모(체류·환자 수), 환자 단위 분할, 95% 부트스트랩 구간, 사전 고정 문서, 결과 파일 경로를 같이 표기 | README §0 결과 표, `MedMap/week12_*/real_data/` |

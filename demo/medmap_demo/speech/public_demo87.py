@@ -98,7 +98,7 @@ def review(case, pack):
         lg = mds.Logic(root, leaves, st)
         a = lg.analyze()
         label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or n for n in leaves}
-        out[which] = {"state": a["state"], "satisfied_or_missing_paths": [[f"{label[k]}({'있음' if v == 'T' else '없음'})" for k, v in p.items()] for p in a["sat_paths"][:4]],
+        out[which] = {"state": a["state"], "satisfied_or_missing_paths": [[f"{label[k]}{'' if v == 'T' else ' 없음'}" for k, v in p.items()] for p in a["sat_paths"][:4]],
                       "unknown": [label[x] for x in a["unknown_leaves"]], "evidence": {label[n]: f"{st[n]} · {why[n]}" for n in leaves if st[n] != "U"},
                       "paths_def": [{"id": c["id"], "label": c.get("label_ko"), "source": (c.get("source") or {}).get("id")} for c in pack.get(which) or []]}
     out["info_items"] = [{"item": i.get("item_ko"), "purpose": i.get("purpose"), "source": (i.get("source") or {}).get("id")} for i in pack.get("info_items") or []]
@@ -153,7 +153,7 @@ def render(r):
                 L.append(f"    근거 {k}: {v}")
             if c["state"] == "UNDETERMINED":
                 for p in c["satisfied_or_missing_paths"]:
-                    L.append(f"    충족하려면: {' + '.join(p)}")
+                    L.append(f"    충족하려면 필요: {' + '.join(p)}")
         rf = rv["refuting"]
         if rf:
             L.append(f"  기각 규칙: {STATE_KO.get(rf['state'], rf['state'])} (충족 = 지침상 기각 조합, 자동 배제 아님)")
