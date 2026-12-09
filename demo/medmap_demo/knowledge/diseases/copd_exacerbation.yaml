@@ -31,8 +31,9 @@ refuting: []
 compatible:
   - {literal: "MM:CC_DYSPNEA", label_ko: "호흡곤란", source: {id: B09-GOLD26, location: "pdf p.44", quote: "characterized by increased dyspnea and/or cough and sputum"}}
 severity:
-  - {id: S1, label_ko: "중등도 이상(Rome 5항목 중 3개 이상 — 04A literal)", all_of: [rome_moderate_criteria_met],
-     source: {id: GOLD26, location: "p.43 Figure 4.2(04A 원문 확인 — ORIGINAL_PRIOR)", quote: ""}}
+  - {id: S1, label_ko: "중등도 이상(Rome 5항목 중 3개 이상)", all_of: [rome_moderate_criteria_met],
+     source: {id: GOLD26, location: "p.43 Figure 4.2(pdf p.46, 89회차 원문 그림 대조)", quote: "Moderate (meets at least three of five*)"},
+     derived_by: COPD_EXAC_ROME_MODERATE}   # 89회차: 이 조건을 만드는 규칙 = knowledge/derived_documentation.yaml(전에는 만드는 곳이 없어 발동 불가였음)
 differential:
   - {candidate: MM:PNEUMONIA, when: ALWAYS, why_ko: "악화 유사·악화 요인 질환(지침 명시)", coexistence: true, source: {id: B09-GOLD26, location: "pdf p.44", quote: "These include pneumonia, pulmonary embolism, acute heart failure, and pneumothorax"}}
   - {candidate: MM:PE, when: ALWAYS, why_ko: "악화 유사·악화 요인 질환(지침 명시)", coexistence: true, source: {id: B09-GOLD26, location: "pdf p.44", quote: "These include pneumonia, pulmonary embolism, acute heart failure, and pneumothorax"}}

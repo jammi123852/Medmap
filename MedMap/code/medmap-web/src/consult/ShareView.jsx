@@ -8,13 +8,15 @@ import './consult.css'
 import { DISEASE_PATIENT, TESTS } from './catalog.js'
 import { openShareChannel } from './shareChannel.js'
 
+const SYM_STATES = [['NOW', '요즘 있음'], ['BASELINE', '평소에도 있던 증상'], ['NO', '없음']]
 const SEND_KO = { SENDING: '보내는 중입니다', SENT: '의사에게 전달됐습니다', FAILED: '전달하지 못했습니다. 다시 보내 주세요' }
 
 export function PatientShareCard({ testKey, onDecide, decided, onSendSymptoms, symptomSend, decideSend }) {
   const t = TESTS[testKey]
   const p = t?.patient
   const [ticked, setTicked] = useState({})
-  const tickedItems = Object.entries(ticked).filter(([, v]) => v).map(([k]) => { const [disease, symptom] = k.split(':'); return { disease, symptom } })
+  // 89회차: 증상마다 '요즘 있음 / 평소에도 있던 증상 / 없음' 중 하나(다시 누르면 해제). 의사 화면이 판단 엔진에 반영한다.
+  const tickedItems = Object.entries(ticked).filter(([, v]) => v).map(([k, v]) => { const [disease, symptom] = k.split(':'); return { disease, symptom, state: v, answer: v === 'NO' ? 'NO' : 'YES', ...(v === 'BASELINE' ? { onset: 'BASELINE' } : {}) } })
   if (!p) return null
   return (
     <article className="cs-share" aria-labelledby="cs-share-title">
@@ -26,7 +28,7 @@ export function PatientShareCard({ testKey, onDecide, decided, onSendSymptoms, s
       <section><h3>어떻게 하나요?</h3><p>{p.what}</p></section>
       <section>
         <h3>이 검사로 구별하려는 병</h3>
-        <p className="cs-share__note">아직 어느 병인지 정해지지 않았습니다. 아래 증상 중 평소에 겪은 것이 있으면 체크해서 의사에게 보내 주세요. 체크한다고 병이 정해지지는 않습니다.</p>
+        <p className="cs-share__note">아직 어느 병인지 정해지지 않았습니다. 아래 증상마다 요즘 있는지, 원래부터 있던 증상인지, 없는지 골라서 의사에게 보내 주세요. 의사가 검사를 정할 때 참고합니다. 고른다고 병이 정해지지는 않습니다.</p>
         <div className="cs-share__diseases">
           {t.distinguishes.map((d) => {
             const info = DISEASE_PATIENT[d]
@@ -37,11 +39,13 @@ export function PatientShareCard({ testKey, onDecide, decided, onSendSymptoms, s
                 <p>{info.plain}</p>
                 <ul>
                   {info.symptoms.map((s) => (
-                    <li key={s}>
-                      <label>
-                        <input type="checkbox" checked={Boolean(ticked[`${d}:${s}`])} onChange={(e) => setTicked({ ...ticked, [`${d}:${s}`]: e.target.checked })} />
-                        {s}
-                      </label>
+                    <li key={s} className="cs-share__sym">
+                      <span>{s}</span>
+                      <span className="cs-share__seg" role="group" aria-label={`${s} 상태`}>
+                        {SYM_STATES.map(([v, ko]) => (
+                          <button key={v} type="button" aria-pressed={ticked[`${d}:${s}`] === v}
+                            onClick={() => setTicked((cur) => ({ ...cur, [`${d}:${s}`]: cur[`${d}:${s}`] === v ? undefined : v }))}>{ko}</button>))}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -52,7 +56,7 @@ export function PatientShareCard({ testKey, onDecide, decided, onSendSymptoms, s
       </section>
       {onSendSymptoms && (
         <div className="cs-share__symsend">
-          <button type="button" className="cs-btn" disabled={!tickedItems.length || symptomSend === 'SENDING'} onClick={() => onSendSymptoms(tickedItems)}>체크한 증상 의사에게 보내기({tickedItems.length})</button>
+          <button type="button" className="cs-btn" disabled={!tickedItems.length || symptomSend === 'SENDING'} onClick={() => onSendSymptoms(tickedItems)}>고른 증상 의사에게 보내기({tickedItems.length})</button>
           {symptomSend && <span role="status" data-state={symptomSend}>{SEND_KO[symptomSend]}</span>}
         </div>
       )}

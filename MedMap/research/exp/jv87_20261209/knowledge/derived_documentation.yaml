@@ -57,3 +57,24 @@ rules:
       - {above: 4, value: LIKELY}       # 점수 하한 > 4
       - {at_most: 4, value: UNLIKELY}   # 점수 상한 ≤ 4(모르는 항목을 모두 참으로 쳐도 4 이하)
     source: {id: WELLS-2LEVEL, url: "https://aaamedicines.org.uk/guidelines/cardiovascular-system/diagnosis-and-treatment-of-venous-thromboembolism/", note: "two-level Wells; 같은 점수표 jv/pe_probability86.py"}
+  - id: COPD_EXAC_ROME_MODERATE
+    kind: score
+    derive: rome_moderate_criteria_met
+    name: COPD exacerbation moderate-or-severe (Rome proposal, derived)
+    requires_judgment: MM:COPD_EXACERBATION
+    # 89회차: 지식 검증기(V4)가 찾은 '발동하지 않는 안전 규칙'(copd_exacerbation.yaml severity S1) 연결.
+    # 원문: GOLD 2026 Pocket Guide Figure 4.2(인쇄 p.43 = pdf p.46) — 다섯 항목 중 3개 이상이면 중등도(severe 는 같은 항목 + 동맥혈 가스, 미구현).
+    # 항목 값: 말한 값이 기준을 넘으면 참, 넘지 않으면 거짓, 말하지 않았으면 모름. 3개 이상 참이 확정일 때만 '있음', 참이 될 수 있는 항목이 2개 이하로 확정일 때만 '없음'(경증).
+    # 산소포화도: 원문은 '안정 시 SaO2 < 92% 그리고/또는 평소 대비 3% 초과 감소' — 92% 이상이어도 감소폭을 모르면 모름(false_is_unknown).
+    #   발화의 산소포화도(SPO2, 맥박산소측정)도 같은 항목으로 읽음(원문 Figure 4.1 '중증도 평가: pulse oximetry').
+    # 호흡곤란 VAS 는 발화 해석기가 읽지 않음 → 항상 모름(값을 만들지 않음).
+    components:
+      - {id: dyspnea_vas_ge_5, points: 1.0, vital: DYSPNEA_VAS, op: ">=", value: 5}
+      - {id: rr_ge_24, points: 1.0, vital: RR, op: ">=", value: 24}
+      - {id: hr_ge_95, points: 1.0, vital: HR, op: ">=", value: 95}
+      - {id: sao2_lt_92, points: 1.0, vital: [SAO2, SPO2], op: "<", value: 92, false_is_unknown: true}
+      - {id: crp_ge_10, points: 1.0, lab: CRP, unit: mg/L, op: ">=", value: 10}
+    bands:
+      - {above: 2, value: MODERATE_OR_SEVERE}                 # 점수 하한 ≥ 3
+      - {at_most: 2, value: MILD, polarity: ABSENT}            # 점수 상한 ≤ 2(모르는 항목을 모두 참으로 쳐도 2 이하)
+    source: {id: B09-GOLD26, location: "Figure 4.2 Classification of the Severity of COPD Exacerbations (인쇄 p.43, pdf p.46)", quote: "Moderate (meets at least three of five*)", adapted_from: "Celli et al. (2021) Am J Respir Crit Care Med 204(11):1251-8 (Rome Proposal)"}

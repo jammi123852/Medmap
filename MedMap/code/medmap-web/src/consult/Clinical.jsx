@@ -178,15 +178,17 @@ export function RiskSignals({ view, vitals }) {
 const ANS_KO = { YES: '있다', NO: '없다', UNSURE: '잘 모르겠다' }
 const ONSET_KO = { BASELINE: '평소부터', NEW: '새로 생김', WORSE: '전보다 심해짐' }
 
-// 환자 자기보고: 검사 설명 화면에서 환자가 체크한 평소 증상(서버 중계로 받음). 환자가 병을 정한 것이 아니다.
+// 환자 자기보고: 검사 설명 화면에서 환자가 고른 증상 상태(서버 중계로 받음). 환자가 병을 정한 것이 아니다.
+// 89회차: 판단 엔진에 반영된 것(applied)을 함께 표시 — 진료 중 대화로 이미 확인한 소견은 바뀌지 않는다.
 export function PatientReports({ reports }) {
-  if (!reports?.length) return <p className="cs-empty">환자가 검사 설명에서 평소 증상을 체크해 보내면 여기에 모입니다.</p>
+  if (!reports?.length) return <p className="cs-empty">환자가 검사 설명에서 증상마다 요즘 있음·평소에도 있음·없음을 골라 보내면 여기에 모이고 판단에 반영됩니다.</p>
   return (
     <ul className="pr2">
       {reports.map((r) => (
         <li key={`${r.test}-${r.msg_id}`}>
           <span className="muted">{TESTS[r.test]?.label || r.test} 설명에서</span>
           <span>{r.items.map((i) => `${i.symptom}(${i.disease} 쪽 증상): ${ANS_KO[i.answer || 'YES']}${i.onset ? `, ${ONSET_KO[i.onset]}` : ''}`).join(' · ')}</span>
+          {(r.applied || []).length > 0 && <span data-testid="report-applied">{`판단에 반영: ${r.applied.map((a) => `${a.label} ${a.status === 'ABSENT' ? '없음' : a.baseline ? '있음(평소부터)' : '있음'}${a.engine ? '' : '(엔진 미반영)'}`).join(' · ')}`}</span>}
           {r.source === 'PATIENT_APP' && <span className="muted">실제 환자 앱에서 받음</span>}
         </li>
       ))}

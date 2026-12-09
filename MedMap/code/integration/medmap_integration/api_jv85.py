@@ -268,7 +268,8 @@ def _kb89(result: dict) -> dict:
             out["fragility"] = {"min_flips": fr["min_flips"], "n_observed": fr["n_observed"],
                                 "flip_sets": [{"facts": [f"{label[n]}({'있음' if st[n] == 'T' else '없음'})" for n in h["flip"]], "to": h["to"]} for h in fr["flip_sets"][:4]]}
         if suf.get("criteria_state") == "MET" and suf.get("refuted"):
-            out["conflict"] = conflict_of(mds, pack, ls)
+            cf_mod = importlib.import_module(f"{_PUBLIC_PKG}.vcore.conflict")
+            out["conflict"] = cf_mod.analyze(pack, ls) or conflict_of(mds, pack, ls)
         return out
     except Exception as e:  # noqa: BLE001 — 부가 표시 실패는 판정에 영향 없음(원인 유형만 기록)
         LOG.warning("kb89_attach_failed type=%s", type(e).__name__)

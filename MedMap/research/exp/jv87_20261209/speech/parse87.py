@@ -542,18 +542,27 @@ def _assemble(raw, t, mentions, unparsed, at, age):
             for c in rule["components"]:
                 v = None
                 if c.get("vital"):
-                    vs = [o for o in obs if o.get("vital") == c["vital"] and isinstance(o.get("value"), (int, float))]
+                    vit = c["vital"] if isinstance(c["vital"], list) else [c["vital"]]   # 89회차: 여러 이름 허용(SAO2·SPO2)
+                    vs = [o for o in obs if o.get("vital") in vit and isinstance(o.get("value"), (int, float))]
                     if vs:
                         v = _ops[c["op"]](vs[-1]["value"], c["value"])
+                elif c.get("lab"):   # 89회차: 검사값 항목(단위 변환 mg/dL→mg/L ×10)
+                    ls = [o for o in obs if o.get("b09_test") == c["lab"] and isinstance(o.get("value"), (int, float))]
+                    if ls:
+                        x = ls[-1]["value"] * (10 if (ls[-1].get("unit") or "").lower() == "mg/dl" and c.get("unit") == "mg/L" else 1)
+                        v = _ops[c["op"]](x, c["value"])
                 else:
                     pol = {o.get("polarity") for o in obs if (o.get("b09_code") or o.get("finding_code")) in c["any_present"]}
                     v = True if "PRESENT" in pol else (False if "ABSENT" in pol else None)
+                if v is False and c.get("false_is_unknown"):   # 89회차: '아님'이 다른 경로(예: 평소 대비 감소폭)로 뒤집힐 수 있으면 모름으로
+                    v = None
                 comps[c["id"]] = v
                 lo += c["points"] if v is True else 0.0
                 hi += c["points"] if v is not False else 0.0
-            val = next((b["value"] for b in rule["bands"] if ("above" in b and lo > b["above"]) or ("at_most" in b and hi <= b["at_most"])), None)
+            band = next((b for b in rule["bands"] if ("above" in b and lo > b["above"]) or ("at_most" in b and hi <= b["at_most"])), None)
+            val = band["value"] if band else None
             if val:
-                obs.append({"oid": f"DERIVED:{rule['id']}", "obs_type": "symptom_finding", "b09_code": rule["derive"], "name": rule["name"], "polarity": "PRESENT",
+                obs.append({"oid": f"DERIVED:{rule['id']}", "obs_type": "symptom_finding", "b09_code": rule["derive"], "name": rule["name"], "polarity": band.get("polarity", "PRESENT"),
                             "value": val, "observed_at": at, "available_at": at, "derived": {"score_range": [lo, hi], "components": comps, "source": rule["source"]}})
             continue
         excl = set(rule.get("exclude") or [])

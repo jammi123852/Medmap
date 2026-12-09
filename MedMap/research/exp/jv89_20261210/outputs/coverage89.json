@@ -49,10 +49,8 @@
  },
  "interpreter_findings": {
   "total": 64,
-  "linked": 23,
+  "linked": 25,
   "unlinked": [
-   "MM:DYSPNEA_WORSENING",
-   "MM:WORSENING_COUGH",
    "MM:CHRONIC_COUGH_OR_SPUTUM",
    "FIND:UNILATERAL_LEG_SWELLING",
    "FIND:ORTHOPNEA",
@@ -96,7 +94,7 @@
  },
  "engine_observations": {
   "total": 47,
-  "linked": 11,
+  "linked": 13,
   "linked_codes": [
    "MM:CC_CHEST_PAIN",
    "MM:CC_COUGH",
@@ -104,20 +102,24 @@
    "MM:CC_HEMOPTYSIS",
    "MM:CC_SYNCOPE",
    "MM:COUGH_SPUTUM_INCREASE",
+   "MM:DYSPNEA_WORSENING",
    "MM:HX_COPD_DIAGNOSED",
    "MM:HX_RISK_EXPOSURE",
    "MM:HX_VTE",
    "MM:IMMUNOCOMPROMISED",
-   "MM:WEIGHT_LOSS"
+   "MM:WEIGHT_LOSS",
+   "MM:WORSENING_COUGH"
   ]
  },
  "concepts": {
-  "symptom": 124,
+  "symptom": 126,
   "risk_curated": 8,
   "risk_auto": 101,
   "with_hpo": 104,
   "without_hpo": [
+   "SX:DYSPNEA_WORSENING",
    "SX:CHEST_PAIN_AT_REST",
+   "SX:COUGH_WORSENING",
    "SX:COUGH_FITS",
    "SX:POST_TUSSIVE_VOMITING",
    "SX:SPUTUM",
@@ -138,14 +140,14 @@
    "SX:FEAR_OF_DYING",
    "SX:EYE_DISCHARGE"
   ],
-  "with_engine": 12
+  "with_engine": 14
  },
  "relations": {
-  "total": 918,
+  "total": 922,
   "by_source_role": {
    "DDXPlus:MAY_PRESENT": 617,
    "DDXPlus:RISK_FACTOR": 283,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 18
+   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 22
   },
   "ddx_conditions": 49,
   "ddx_mapped_to_mm": {
@@ -185,17 +187,17 @@
  },
  "per_mm_disease": {
   "MM:COPD": {
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 2
+   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
   },
   "MM:COPD_EXACERBATION": {
    "DDXPlus:MAY_PRESENT": 4,
    "DDXPlus:RISK_FACTOR": 8,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 2
+   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
   },
   "MM:HEART_FAILURE": {
    "DDXPlus:MAY_PRESENT": 5,
    "DDXPlus:RISK_FACTOR": 6,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 1
+   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 2
   },
   "MM:IRON_DEFICIENCY_ANEMIA": {
    "DDXPlus:MAY_PRESENT": 8,
@@ -204,7 +206,7 @@
   "MM:LUNG_CANCER": {
    "DDXPlus:MAY_PRESENT": 6,
    "DDXPlus:RISK_FACTOR": 4,
-   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 3
+   "MedMap 판단 지식(지침 인용):CRITERION_FINDING": 4
   },
   "MM:MYOCARDIAL_INFARCTION": {
    "DDXPlus:MAY_PRESENT": 5,

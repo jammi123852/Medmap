@@ -119,6 +119,8 @@ def leaf_source(m, prod, lab_concepts, states):
     lr = LAB_REF_RX.match(m["name"])
     if k == "CODE" and lr:   # base04 검사실 참고범위 해석: <개념>_below_lab_ref (개념이 검사 목록에 있을 때)
         return "lab_ref(base04)" if lr.group(1).upper() in lab_concepts else None
+    if k == "CODE" and m["name"] in prod["derived"]:   # 파생 규칙(derived_documentation.yaml)이 만드는 이름
+        return "derived"
     if k == "CODE" and ROME_RX.match(m["name"]):
         # 89회차 2차 확인: 등록 규칙(registry_b09)은 이름을 허용하지만, 서비스 경로(BASE-10B·통합 서버 엔진) 코드 어디에도 생성하는 곳이 없음
         # (exp_do04 계열 실험 코드에만 존재) → 출처 없음으로 판정

@@ -87,7 +87,23 @@ function Kb89({ fragility, conflict }) {
   if (!fragility?.min_flips && !conflict) return null
   return (
     <section className="jv-card" data-testid="jv-kb89">
-      {conflict && <p className="jv-warn" data-testid="jv-conflict">{`⚠ 상충: ${conflict.note}${(conflict.criteria_met ?? []).length ? ` — 충족 기준: ${conflict.criteria_met.join(', ')} / 충족 기각: ${conflict.refuting_met.join(', ')}` : ''}`}</p>}
+      {conflict && (
+        <div data-testid="jv-conflict">
+          <p className="jv-warn">{`⚠ 상충: ${conflict.note}`}</p>
+          {(conflict.criteria_met ?? []).length > 0 && (
+            <ul>
+              {conflict.criteria_met.map((c, i) => <li key={`c${i}`}>{`진단 쪽: ${c.label ?? c}${c.location ? ` [${c.source} ${c.location}]` : ''}`}</li>)}
+              {conflict.refuting_met.map((c, i) => <li key={`r${i}`}>{`기각 쪽: ${c.label ?? c}${c.location ? ` [${c.source} ${c.location}]` : ''}`}</li>)}
+            </ul>)}
+          {(conflict.pivots ?? []).length > 0 && (
+            <>
+              <p><b>둘을 가르는 관찰</b></p>
+              <ul data-testid="jv-conflict-pivots">{conflict.pivots.map((p, i) => (
+                <li key={i}>{`${p.labels.join(' / ')} — ${p.current}. ${p.alternatives.map((a) => `${a.value_ko}이면 ${a.leaves_only === 'CRITERIA' ? '진단 쪽만' : '기각 쪽만'}`).join(', ')}`}</li>))}
+              </ul>
+            </>)}
+          {(conflict.checks ?? []).length > 0 && <p data-testid="jv-conflict-checks">{`구별·재확인에 쓰는 정보: ${conflict.checks.map((c) => c.item).join(' · ')}`}</p>}
+        </div>)}
       {fragility?.min_flips && <p data-testid="jv-fragility">{`판정 취약성: 기록된 사실 ${fragility.min_flips}개가 틀리면 이 판정이 바뀝니다 — ${fragility.flip_sets.map((f) => f.facts.join(' + ')).join(' / ')}`}</p>}
     </section>
   )

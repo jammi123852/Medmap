@@ -156,7 +156,7 @@ def build(a) -> dict:
             hp = r.get("hpo") or (name2hp.get(r["en"].lower()) if r.get("en") else None)
             c = {"id": cid, "kind": kind, "ko": r["ko"], "en": r.get("en"), "engine": eng, "interp": interp,
                  "hpo": hp, "hpo_name": hpinfo[hp]["name"] if hp else None, "ddx": r.get("ddx", []),
-                 "implies": r.get("implies", [])}
+                 "implies": r.get("implies", []), "change": bool(r.get("change"))}
             concepts[cid] = c
             add_alias(r["ko"], cid, "concept")
             for x in r.get("aliases", []):

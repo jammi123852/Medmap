@@ -4,8 +4,7 @@
   "paths_criteria": 16,
   "paths_refuting": 7,
   "pairs_criteria_refuting": 15,
-  "paths_severity": 8,
-  "leaves_without_source": 1
+  "paths_severity": 8
  },
  "issues": [
   {
@@ -21,18 +20,6 @@
     "spiro_prebd_fev1_fvc_ge_0_7"
    ],
    "msg": "진단 기준과 기각 조합이 동시에 참이 되는 상태가 있음"
-  },
-  {
-   "check": "V4",
-   "disease": "MM:COPD_EXACERBATION",
-   "group": "severity",
-   "path": "S1",
-   "label": "중등도 이상(Rome 5항목 중 3개 이상 — 04A literal)",
-   "leaves": [
-    "rome_moderate_criteria_met"
-   ],
-   "still_satisfiable_without": false,
-   "msg": "입력 출처 없는 조건 때문에 실제 입력으로 발동 불가"
   },
   {
    "check": "V2",
@@ -175,7 +162,7 @@
   "V2": 10,
   "V3": 0,
   "V3U": 0,
-  "V4": 1,
+  "V4": 0,
   "V5": 0
  }
 }

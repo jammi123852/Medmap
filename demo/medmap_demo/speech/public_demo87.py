@@ -23,6 +23,7 @@ from . import parse87 as P  # noqa: E402
 from ..vcore import mds  # noqa: E402
 from ..vcore import decisive  # noqa: E402
 from ..vcore import fragility as FR  # noqa: E402
+from ..vcore import conflict as CF  # noqa: E402
 
 STATE_KO = {"MET": "충족", "NOT_MET": "불충족", "UNDETERMINED": "판정 불가(정보 부족)"}
 STAGE_KO = {"SUSPECTED": "의심", "WORKING": "잠정", "CONFIRMED": "확정", "RULED_OUT": "배제"}
@@ -109,6 +110,7 @@ def review(case, pack):
     idx = _obs_index(case["observations"])
     F = pack.get("findings") or {}
     out = {}
+    all_st = {}   # 89회차: 상충 분석용(진단 기준·기각 조건 상태 합본)
     for which in ("criteria", "refuting"):
         if not pack.get(which):
             out[which] = None
@@ -117,6 +119,7 @@ def review(case, pack):
         st, why = {}, {}
         for n, m in leaves.items():
             st[n], why[n] = leaf_status(m, F.get(n) or {}, idx)
+        all_st.update(st)
         lg = mds.Logic(root, leaves, st)
         a = lg.analyze()
         if which == "criteria" and a["state"] == "UNDETERMINED":
@@ -133,13 +136,14 @@ def review(case, pack):
     out["differential"] = [{"candidate": d.get("candidate"), "why": d.get("why_ko"), "source": (d.get("source") or {}).get("id")} for d in pack.get("differential") or []
                            if any(idx.get(x) and any(o.get("polarity") == "PRESENT" for o in idx[x]) for x in d.get("when_any") or [])]
     out["safety"] = []
-    for sfy in pack.get("safety") or []:
+    # 89회차: 중증도(severity) 규칙도 평가(전체판 jv/pipeline.urgent_items 와 같게 — 이전에는 safety 만 봐서 중증도 경고가 공개판에 안 나왔음)
+    for sfy in [*(pack.get("severity") or []), *(pack.get("safety") or [])]:
         sts = [leaf_status({"kind": "CODE" if str(x).startswith(("MM:", "OBS:")) and x not in F else (F.get(x) or {}).get("kind", "CODE"), "name": x}, F.get(x) or {}, idx)[0] for x in sfy["all_of"]]
         if all(s == "T" for s in sts):
             out["safety"].append({"label": sfy.get("label_ko"), "source": (sfy.get("source") or {}).get("id")})
     # 89회차: 진단 기준과 지침상 기각 조합이 함께 충족(지식에 우선순위 없음 — 의사 판단)
     if (out.get("criteria") or {}).get("state") == "MET" and (out.get("refuting") or {}).get("state") == "MET":
-        out["conflict"] = {"note": "진단 기준과 지침상 기각 조합이 함께 충족됨 — 지식에 우선순위가 없어 의사가 판단해야 함"}
+        out["conflict"] = CF.analyze(pack, all_st) or {"note": "진단 기준과 지침상 기각 조합이 함께 충족 — 지식에 우선순위가 없어 의사가 판단"}
     return out
 
 

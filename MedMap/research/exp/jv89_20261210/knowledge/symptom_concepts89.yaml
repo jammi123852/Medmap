@@ -5,6 +5,7 @@
 #       · hpo(직접 지정 시) · ddx(DDXPlus 증거 코드, 그 한국어 이름은 자동으로 별칭에 추가) · aliases(추가 한국어 이름)
 #       · engine(판단 엔진이 읽는 관찰 코드 — 엔진 /cdss/support 관찰 47개 안에 있는 것만. 없으면 null = 엔진 미반영)
 #       · interp(발화 해석기 코드, 엔진 코드와 다를 때) · implies(있음일 때만 함께 '있음'으로 보는 상위 개념. 없음은 전파하지 않음)
+#       · change(변화형 — '평소보다 늘어남'을 뜻함: 환자가 '평소에도 있던 증상'이라고 하면 '늘어남 없음'으로 본다)
 # 원칙: 엔진 코드는 의미가 같은 것만 연결(추정 연결 금지). 진단 기준(criteria)은 바꾸지 않는다.
 # '가슴 답답함'(89회차 2차 정리): 발화 해석기는 '가슴이 답답'을 흉통 패턴에 포함, 상담 화면 대응표는 엔진 미반영이었음 → 불일치.
 #   근거: 2021 AHA/ACC 흉통 지침 — 가슴의 pain·pressure·tightness·discomfort 를 모두 흉통(협심 증상)으로 봄(Top Things to Know, §1.4.2 Defining Chest Pain).
@@ -12,18 +13,20 @@
 #   한국어 '답답하다'는 숨 답답함 뜻으로도 쓰여 모호 — 이름이 '가슴 답답함'인 기록만 해당.
 symptoms:
   - {id: SX:DYSPNEA, ko: 호흡곤란, en: Dyspnea, ddx: [E_66], engine: "MM:CC_DYSPNEA", aliases: [호흡곤란, 숨참, 숨이 참, 숨 참, 숨이 차요, 숨차요, 숨가쁨, 숨 가쁨, 숨이 가쁨, 숨쉬기 힘듦]}
+  - {id: SX:DYSPNEA_WORSENING, ko: 평소보다 숨이 더 참, en: Worsening dyspnea, engine: "MM:DYSPNEA_WORSENING", change: true, implies: [SX:DYSPNEA], aliases: [평소보다 숨이 더 참, 숨참 악화]}
   - {id: SX:DYSPNEA_ON_EXERTION, ko: 조금만 움직여도 숨이 참, en: Exertional dyspnea, ddx: [E_64], implies: [SX:DYSPNEA]}
   - {id: SX:PND, ko: 야간 호흡곤란, en: Paroxysmal nocturnal dyspnea, ddx: [E_67], interp: "FIND:PND", implies: [SX:DYSPNEA], aliases: [야간 호흡곤란, 자다가 숨이 차서 깸]}
   - {id: SX:CHOKING, ko: 숨이 막히는 느낌, en: Choking episodes, ddx: [E_75, E_128], aliases: [질식감]}
   - {id: SX:CHEST_PAIN, ko: 흉통, en: Chest pain, engine: "MM:CC_CHEST_PAIN", aliases: [흉통, 가슴 통증, 가슴 아픔, 가슴이 아픔]}
   - {id: SX:CHEST_PAIN_AT_REST, ko: 가만히 있어도 가슴 통증, en: Chest pain at rest, ddx: [E_14], implies: [SX:CHEST_PAIN]}
-  - {id: SX:PLEURITIC_PAIN, ko: 숨 들이쉴 때 심해지는 통증, en: Pleuritic chest pain, ddx: [E_220], aliases: [숨 쉴 때 아픔]}
+  - {id: SX:PLEURITIC_PAIN, ko: 숨 들이쉴 때 심해지는 통증, en: Pleuritic chest pain, ddx: [E_220], implies: [SX:CHEST_PAIN], aliases: [숨 쉴 때 아픔]}   # 흉막성 흉통 = 흉통의 한 형태
   - {id: SX:CHEST_TIGHTNESS, ko: 가슴 답답함, en: Chest tightness, implies: [SX:CHEST_PAIN], aliases: [가슴 답답함, 가슴이 답답함]}
   - {id: SX:COUGH, ko: 기침, en: Cough, ddx: [E_201], engine: "MM:CC_COUGH", aliases: [기침]}
+  - {id: SX:COUGH_WORSENING, ko: 기침이 늘어남, en: Worsening cough, engine: "MM:WORSENING_COUGH", change: true, implies: [SX:COUGH], aliases: [기침이 늘어남, 기침 악화]}
   - {id: SX:COUGH_FITS, ko: 심한 기침 발작, en: Paroxysmal cough, ddx: [E_203, E_202], implies: [SX:COUGH]}
   - {id: SX:POST_TUSSIVE_VOMITING, ko: 기침한 뒤 토함, en: Post-tussive vomiting, ddx: [E_166], implies: [SX:COUGH, SX:VOMITING]}
   - {id: SX:SPUTUM, ko: 가래, en: Sputum production, interp: "FIND:SPUTUM", aliases: [가래, 객담]}
-  - {id: SX:SPUTUM_INCREASE, ko: 가래 증가, en: Increased sputum production, ddx: [E_77], engine: "MM:COUGH_SPUTUM_INCREASE", implies: [SX:SPUTUM], aliases: [가래 증가, 가래가 늘었음]}
+  - {id: SX:SPUTUM_INCREASE, ko: 가래 증가, en: Increased sputum production, ddx: [E_77], engine: "MM:COUGH_SPUTUM_INCREASE", change: true, implies: [SX:SPUTUM], aliases: [가래 증가, 가래가 늘었음]}
   - {id: SX:HEMOPTYSIS, ko: 객혈, en: Hemoptysis, ddx: [E_45], engine: "MM:CC_HEMOPTYSIS", aliases: [객혈, 피가래, 혈담]}
   - {id: SX:WHEEZING, ko: 쌕쌕거림, en: Wheezing, ddx: [E_214, E_112], interp: "FIND:WHEEZE", aliases: [쌕쌕거림, 천명]}
   - {id: SX:STRIDOR, ko: 숨 들이쉴 때 높은 소리, en: Stridor, ddx: [E_194]}

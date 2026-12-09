@@ -2,7 +2,7 @@
  "schema": "medmap.symptom_relations/89",
  "note": "역할 관계(진단 기준 아님). MAY_PRESENT=나타날 수 있음 · RISK_FACTOR=위험 요인 · CRITERION_FINDING=판단 지식 기준 안의 관찰. 확률·가중치 없음(HPO 빈도는 원문 값 보존만). DDXPlus(CC-BY 4.0, Fansi Tchango et al. 2022) · HPO(hpo.jax.org).",
  "sources": {
-  "concepts": "e0577768ef269cf1",
+  "concepts": "7bfdedec3b49e6df",
   "conditions": "56edf4682d8e86a4",
   "evidences": "281c78b044ae6051",
   "hp_obo": "93dace952fcb3ec4",
@@ -9359,6 +9359,26 @@
    "engine_code": "MM:HX_RISK_EXPOSURE"
   },
   {
+   "disease": "MM:MM:COPD",
+   "disease_label": "만성 폐쇄성 폐질환(COPD)",
+   "mm": "MM:COPD",
+   "match": "SAME",
+   "concept": "SX:DYSPNEA_WORSENING",
+   "role": "CRITERION_FINDING",
+   "source": "MedMap 판단 지식(지침 인용)",
+   "engine_code": "MM:DYSPNEA_WORSENING"
+  },
+  {
+   "disease": "MM:MM:COPD_EXACERBATION",
+   "disease_label": "COPD 급성 악화",
+   "mm": "MM:COPD_EXACERBATION",
+   "match": "SAME",
+   "concept": "SX:DYSPNEA_WORSENING",
+   "role": "CRITERION_FINDING",
+   "source": "MedMap 판단 지식(지침 인용)",
+   "engine_code": "MM:DYSPNEA_WORSENING"
+  },
+  {
    "disease": "MM:MM:COPD_EXACERBATION",
    "disease_label": "COPD 급성 악화",
    "mm": "MM:COPD_EXACERBATION",
@@ -9389,6 +9409,16 @@
    "engine_code": "MM:CC_DYSPNEA"
   },
   {
+   "disease": "MM:MM:HEART_FAILURE",
+   "disease_label": "심부전",
+   "mm": "MM:HEART_FAILURE",
+   "match": "SAME",
+   "concept": "SX:DYSPNEA_WORSENING",
+   "role": "CRITERION_FINDING",
+   "source": "MedMap 판단 지식(지침 인용)",
+   "engine_code": "MM:DYSPNEA_WORSENING"
+  },
+  {
    "disease": "MM:MM:LUNG_CANCER",
    "disease_label": "폐암(원발성)",
    "mm": "MM:LUNG_CANCER",
@@ -9407,6 +9437,16 @@
    "role": "CRITERION_FINDING",
    "source": "MedMap 판단 지식(지침 인용)",
    "engine_code": "MM:CC_HEMOPTYSIS"
+  },
+  {
+   "disease": "MM:MM:LUNG_CANCER",
+   "disease_label": "폐암(원발성)",
+   "mm": "MM:LUNG_CANCER",
+   "match": "SAME",
+   "concept": "SX:COUGH_WORSENING",
+   "role": "CRITERION_FINDING",
+   "source": "MedMap 판단 지식(지침 인용)",
+   "engine_code": "MM:WORSENING_COUGH"
   },
   {
    "disease": "MM:MM:LUNG_CANCER",

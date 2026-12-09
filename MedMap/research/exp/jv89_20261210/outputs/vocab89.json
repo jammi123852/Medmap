@@ -3,7 +3,7 @@
  "generated_by": "exp/jv89_20261210/tools/build_vocab89.py",
  "note": "생성물 — 직접 편집 금지. engine = 판단 엔진 관찰 코드(없으면 엔진 미반영). implies 는 '있음'일 때만 적용.",
  "sources": {
-  "concepts": "e0577768ef269cf1",
+  "concepts": "7bfdedec3b49e6df",
   "conditions": "56edf4682d8e86a4",
   "evidences": "281c78b044ae6051",
   "hp_obo": "93dace952fcb3ec4",
@@ -24,7 +24,23 @@
    "ddx": [
     "E_66"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
+  },
+  "SX:DYSPNEA_WORSENING": {
+   "id": "SX:DYSPNEA_WORSENING",
+   "kind": "SYMPTOM",
+   "ko": "평소보다 숨이 더 참",
+   "en": "Worsening dyspnea",
+   "engine": "MM:DYSPNEA_WORSENING",
+   "interp": "MM:DYSPNEA_WORSENING",
+   "hpo": null,
+   "hpo_name": null,
+   "ddx": [],
+   "implies": [
+    "SX:DYSPNEA"
+   ],
+   "change": true
   },
   "SX:DYSPNEA_ON_EXERTION": {
    "id": "SX:DYSPNEA_ON_EXERTION",
@@ -40,7 +56,8 @@
    ],
    "implies": [
     "SX:DYSPNEA"
-   ]
+   ],
+   "change": false
   },
   "SX:PND": {
    "id": "SX:PND",
@@ -56,7 +73,8 @@
    ],
    "implies": [
     "SX:DYSPNEA"
-   ]
+   ],
+   "change": false
   },
   "SX:CHOKING": {
    "id": "SX:CHOKING",
@@ -71,7 +89,8 @@
     "E_75",
     "E_128"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CHEST_PAIN": {
    "id": "SX:CHEST_PAIN",
@@ -83,7 +102,8 @@
    "hpo": "HP:0100749",
    "hpo_name": "Chest pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CHEST_PAIN_AT_REST": {
    "id": "SX:CHEST_PAIN_AT_REST",
@@ -99,7 +119,8 @@
    ],
    "implies": [
     "SX:CHEST_PAIN"
-   ]
+   ],
+   "change": false
   },
   "SX:PLEURITIC_PAIN": {
    "id": "SX:PLEURITIC_PAIN",
@@ -113,7 +134,10 @@
    "ddx": [
     "E_220"
    ],
-   "implies": []
+   "implies": [
+    "SX:CHEST_PAIN"
+   ],
+   "change": false
   },
   "SX:CHEST_TIGHTNESS": {
    "id": "SX:CHEST_TIGHTNESS",
@@ -127,7 +151,8 @@
    "ddx": [],
    "implies": [
     "SX:CHEST_PAIN"
-   ]
+   ],
+   "change": false
   },
   "SX:COUGH": {
    "id": "SX:COUGH",
@@ -141,7 +166,23 @@
    "ddx": [
     "E_201"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
+  },
+  "SX:COUGH_WORSENING": {
+   "id": "SX:COUGH_WORSENING",
+   "kind": "SYMPTOM",
+   "ko": "기침이 늘어남",
+   "en": "Worsening cough",
+   "engine": "MM:WORSENING_COUGH",
+   "interp": "MM:WORSENING_COUGH",
+   "hpo": null,
+   "hpo_name": null,
+   "ddx": [],
+   "implies": [
+    "SX:COUGH"
+   ],
+   "change": true
   },
   "SX:COUGH_FITS": {
    "id": "SX:COUGH_FITS",
@@ -158,7 +199,8 @@
    ],
    "implies": [
     "SX:COUGH"
-   ]
+   ],
+   "change": false
   },
   "SX:POST_TUSSIVE_VOMITING": {
    "id": "SX:POST_TUSSIVE_VOMITING",
@@ -175,7 +217,8 @@
    "implies": [
     "SX:COUGH",
     "SX:VOMITING"
-   ]
+   ],
+   "change": false
   },
   "SX:SPUTUM": {
    "id": "SX:SPUTUM",
@@ -187,7 +230,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SPUTUM_INCREASE": {
    "id": "SX:SPUTUM_INCREASE",
@@ -203,7 +247,8 @@
    ],
    "implies": [
     "SX:SPUTUM"
-   ]
+   ],
+   "change": true
   },
   "SX:HEMOPTYSIS": {
    "id": "SX:HEMOPTYSIS",
@@ -217,7 +262,8 @@
    "ddx": [
     "E_45"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:WHEEZING": {
    "id": "SX:WHEEZING",
@@ -232,7 +278,8 @@
     "E_214",
     "E_112"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:STRIDOR": {
    "id": "SX:STRIDOR",
@@ -246,7 +293,8 @@
    "ddx": [
     "E_194"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SYNCOPE": {
    "id": "SX:SYNCOPE",
@@ -260,7 +308,8 @@
    "ddx": [
     "E_159"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PRESYNCOPE": {
    "id": "SX:PRESYNCOPE",
@@ -274,7 +323,8 @@
    "ddx": [
     "E_82"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DIZZINESS": {
    "id": "SX:DIZZINESS",
@@ -288,7 +338,8 @@
    "ddx": [
     "E_76"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PALPITATIONS": {
    "id": "SX:PALPITATIONS",
@@ -302,7 +353,8 @@
    "ddx": [
     "E_155"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:IRREGULAR_HEARTBEAT": {
    "id": "SX:IRREGULAR_HEARTBEAT",
@@ -318,7 +370,8 @@
    ],
    "implies": [
     "SX:PALPITATIONS"
-   ]
+   ],
+   "change": false
   },
   "SX:FEVER": {
    "id": "SX:FEVER",
@@ -332,7 +385,8 @@
    "ddx": [
     "E_91"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CHILLS": {
    "id": "SX:CHILLS",
@@ -346,7 +400,8 @@
    "ddx": [
     "E_94"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DIAPHORESIS": {
    "id": "SX:DIAPHORESIS",
@@ -360,7 +415,8 @@
    "ddx": [
     "E_50"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:FATIGUE": {
    "id": "SX:FATIGUE",
@@ -376,7 +432,8 @@
     "E_88",
     "E_175"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:WEIGHT_LOSS": {
    "id": "SX:WEIGHT_LOSS",
@@ -390,7 +447,8 @@
    "ddx": [
     "E_162"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:WEIGHT_GAIN": {
    "id": "SX:WEIGHT_GAIN",
@@ -404,7 +462,8 @@
    "ddx": [
     "E_96"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ANOREXIA": {
    "id": "SX:ANOREXIA",
@@ -419,7 +478,8 @@
     "E_32",
     "E_161"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EDEMA": {
    "id": "SX:EDEMA",
@@ -433,7 +493,8 @@
    "ddx": [
     "E_151"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:LEG_SWELLING": {
    "id": "SX:LEG_SWELLING",
@@ -447,7 +508,8 @@
    "ddx": [],
    "implies": [
     "SX:EDEMA"
-   ]
+   ],
+   "change": false
   },
   "SX:CALF_TIGHTNESS": {
    "id": "SX:CALF_TIGHTNESS",
@@ -459,7 +521,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PALLOR": {
    "id": "SX:PALLOR",
@@ -473,7 +536,8 @@
    "ddx": [
     "E_154"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CYANOSIS": {
    "id": "SX:CYANOSIS",
@@ -485,7 +549,8 @@
    "hpo": "HP:0000961",
    "hpo_name": "Cyanosis",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEADACHE": {
    "id": "SX:HEADACHE",
@@ -497,7 +562,8 @@
    "hpo": "HP:0002315",
    "hpo_name": "Headache",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SORE_THROAT": {
    "id": "SX:SORE_THROAT",
@@ -511,7 +577,8 @@
    "ddx": [
     "E_97"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:RHINORRHEA": {
    "id": "SX:RHINORRHEA",
@@ -525,7 +592,8 @@
    "ddx": [
     "E_181"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PURULENT_RHINORRHEA": {
    "id": "SX:PURULENT_RHINORRHEA",
@@ -541,7 +609,8 @@
    ],
    "implies": [
     "SX:RHINORRHEA"
-   ]
+   ],
+   "change": false
   },
   "SX:NASAL_CONGESTION": {
    "id": "SX:NASAL_CONGESTION",
@@ -555,7 +624,8 @@
    "ddx": [
     "E_181"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SNEEZING": {
    "id": "SX:SNEEZING",
@@ -567,7 +637,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ANOSMIA": {
    "id": "SX:ANOSMIA",
@@ -581,7 +652,8 @@
    "ddx": [
     "E_103"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:NOSE_THROAT_ITCH": {
    "id": "SX:NOSE_THROAT_ITCH",
@@ -595,7 +667,8 @@
    "ddx": [
     "E_169"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HOARSENESS": {
    "id": "SX:HOARSENESS",
@@ -609,7 +682,8 @@
    "ddx": [
     "E_212"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSPHAGIA": {
    "id": "SX:DYSPHAGIA",
@@ -623,7 +697,8 @@
    "ddx": [
     "E_65"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:GLOBUS": {
    "id": "SX:GLOBUS",
@@ -635,7 +710,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SIALORRHEA": {
    "id": "SX:SIALORRHEA",
@@ -649,7 +725,8 @@
    "ddx": [
     "E_190"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:XEROSTOMIA": {
    "id": "SX:XEROSTOMIA",
@@ -661,7 +738,8 @@
    "hpo": "HP:0000217",
    "hpo_name": "Xerostomia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ORAL_PAIN": {
    "id": "SX:ORAL_PAIN",
@@ -675,7 +753,8 @@
    "ddx": [
     "E_206"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TRISMUS": {
    "id": "SX:TRISMUS",
@@ -689,7 +768,8 @@
    "ddx": [
     "E_205"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:JAW_PAIN": {
    "id": "SX:JAW_PAIN",
@@ -703,7 +783,8 @@
    "ddx": [
     "E_38"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TOOTHACHE": {
    "id": "SX:TOOTHACHE",
@@ -715,7 +796,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:GUM_BLEEDING": {
    "id": "SX:GUM_BLEEDING",
@@ -727,7 +809,8 @@
    "hpo": "HP:0000225",
    "hpo_name": "Gingival bleeding",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HALITOSIS": {
    "id": "SX:HALITOSIS",
@@ -739,7 +822,8 @@
    "hpo": "HP:0100812",
    "hpo_name": "Halitosis",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSGEUSIA": {
    "id": "SX:DYSGEUSIA",
@@ -751,7 +835,8 @@
    "hpo": "HP:0031249",
    "hpo_name": "Parageusia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ABDOMINAL_PAIN": {
    "id": "SX:ABDOMINAL_PAIN",
@@ -763,7 +848,8 @@
    "hpo": "HP:0002027",
    "hpo_name": "Abdominal pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ABDOMINAL_DISTENSION": {
    "id": "SX:ABDOMINAL_DISTENSION",
@@ -777,7 +863,8 @@
    "ddx": [
     "E_30"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:NAUSEA": {
    "id": "SX:NAUSEA",
@@ -791,7 +878,8 @@
    "ddx": [
     "E_148"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:VOMITING": {
    "id": "SX:VOMITING",
@@ -805,7 +893,8 @@
    "ddx": [
     "E_211"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEMATEMESIS": {
    "id": "SX:HEMATEMESIS",
@@ -819,7 +908,8 @@
    "ddx": [
     "E_210"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DIARRHEA": {
    "id": "SX:DIARRHEA",
@@ -833,7 +923,8 @@
    "ddx": [
     "E_51"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CONSTIPATION": {
    "id": "SX:CONSTIPATION",
@@ -845,7 +936,8 @@
    "hpo": "HP:0002019",
    "hpo_name": "Constipation",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEMATOCHEZIA": {
    "id": "SX:HEMATOCHEZIA",
@@ -859,7 +951,8 @@
    "ddx": [
     "E_179"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MELENA": {
    "id": "SX:MELENA",
@@ -873,7 +966,8 @@
    "ddx": [
     "E_140"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PALE_STOOL_DARK_URINE": {
    "id": "SX:PALE_STOOL_DARK_URINE",
@@ -887,7 +981,8 @@
    "ddx": [
     "E_188"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSPEPSIA": {
    "id": "SX:DYSPEPSIA",
@@ -899,7 +994,8 @@
    "hpo": "HP:0410281",
    "hpo_name": "Dyspepsia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEARTBURN": {
    "id": "SX:HEARTBURN",
@@ -913,7 +1009,8 @@
    "ddx": [
     "E_173"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ANAL_PAIN": {
    "id": "SX:ANAL_PAIN",
@@ -925,7 +1022,8 @@
    "hpo": "HP:0500005",
    "hpo_name": "Anal pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:JAUNDICE": {
    "id": "SX:JAUNDICE",
@@ -937,7 +1035,8 @@
    "hpo": "HP:0000952",
    "hpo_name": "Jaundice",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HICCUPS": {
    "id": "SX:HICCUPS",
@@ -949,7 +1048,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEMATURIA": {
    "id": "SX:HEMATURIA",
@@ -961,7 +1061,8 @@
    "hpo": "HP:0000790",
    "hpo_name": "Hematuria",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSURIA": {
    "id": "SX:DYSURIA",
@@ -973,7 +1074,8 @@
    "hpo": "HP:0100518",
    "hpo_name": "Dysuria",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:URINARY_FREQUENCY": {
    "id": "SX:URINARY_FREQUENCY",
@@ -985,7 +1087,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:URINARY_HESITANCY": {
    "id": "SX:URINARY_HESITANCY",
@@ -997,7 +1100,8 @@
    "hpo": "HP:0000019",
    "hpo_name": "Urinary hesitancy",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:NOCTURIA": {
    "id": "SX:NOCTURIA",
@@ -1009,7 +1113,8 @@
    "hpo": "HP:0000017",
    "hpo_name": "Nocturia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:VAGINAL_DISCHARGE": {
    "id": "SX:VAGINAL_DISCHARGE",
@@ -1023,7 +1128,8 @@
    "ddx": [
     "E_163"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:VAGINAL_BLEEDING": {
    "id": "SX:VAGINAL_BLEEDING",
@@ -1035,7 +1141,8 @@
    "hpo": "HP:0034263",
    "hpo_name": "Abnormal vaginal bleeding",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSMENORRHEA": {
    "id": "SX:DYSMENORRHEA",
@@ -1047,7 +1154,8 @@
    "hpo": "HP:0100607",
    "hpo_name": "Dysmenorrhea",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MENSTRUAL_IRREGULARITY": {
    "id": "SX:MENSTRUAL_IRREGULARITY",
@@ -1059,7 +1167,8 @@
    "hpo": "HP:0000858",
    "hpo_name": "Irregular menstruation",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MENORRHAGIA": {
    "id": "SX:MENORRHAGIA",
@@ -1073,7 +1182,8 @@
    "ddx": [
     "E_145"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:RASH": {
    "id": "SX:RASH",
@@ -1087,7 +1197,8 @@
    "ddx": [
     "E_129"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PRURITUS": {
    "id": "SX:PRURITUS",
@@ -1099,7 +1210,8 @@
    "hpo": "HP:0000989",
    "hpo_name": "Pruritus",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:BRUISING": {
    "id": "SX:BRUISING",
@@ -1113,7 +1225,8 @@
    "ddx": [
     "E_178"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:FLUSHING": {
    "id": "SX:FLUSHING",
@@ -1127,7 +1240,8 @@
    "ddx": [
     "E_92"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ALOPECIA": {
    "id": "SX:ALOPECIA",
@@ -1139,7 +1253,8 @@
    "hpo": "HP:0001596",
    "hpo_name": "Alopecia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:LYMPHADENOPATHY": {
    "id": "SX:LYMPHADENOPATHY",
@@ -1153,7 +1268,8 @@
    "ddx": [
     "E_9"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MYALGIA": {
    "id": "SX:MYALGIA",
@@ -1167,7 +1283,8 @@
    "ddx": [
     "E_144"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MUSCLE_SPASM": {
    "id": "SX:MUSCLE_SPASM",
@@ -1181,7 +1298,8 @@
    "ddx": [
     "E_193"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ARTHRALGIA": {
    "id": "SX:ARTHRALGIA",
@@ -1193,7 +1311,8 @@
    "hpo": "HP:0002829",
    "hpo_name": "Arthralgia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:BACK_PAIN": {
    "id": "SX:BACK_PAIN",
@@ -1205,7 +1324,8 @@
    "hpo": "HP:0003419",
    "hpo_name": "Low back pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:NECK_PAIN": {
    "id": "SX:NECK_PAIN",
@@ -1217,7 +1337,8 @@
    "hpo": "HP:0030833",
    "hpo_name": "Neck pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:NUCHAL_RIGIDITY": {
    "id": "SX:NUCHAL_RIGIDITY",
@@ -1229,7 +1350,8 @@
    "hpo": "HP:0031179",
    "hpo_name": "Nuchal rigidity",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TORTICOLLIS": {
    "id": "SX:TORTICOLLIS",
@@ -1243,7 +1365,8 @@
    "ddx": [
     "E_192"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:COLD_EXTREMITIES": {
    "id": "SX:COLD_EXTREMITIES",
@@ -1255,7 +1378,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PARESTHESIA": {
    "id": "SX:PARESTHESIA",
@@ -1271,7 +1395,8 @@
     "E_157",
     "E_93"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PARALYSIS": {
    "id": "SX:PARALYSIS",
@@ -1285,7 +1410,8 @@
    "ddx": [
     "E_176"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:LIMB_WEAKNESS": {
    "id": "SX:LIMB_WEAKNESS",
@@ -1299,7 +1425,8 @@
    "ddx": [
     "E_84"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:FATIGABLE_WEAKNESS": {
    "id": "SX:FATIGABLE_WEAKNESS",
@@ -1313,7 +1440,8 @@
    "ddx": [
     "E_90"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:FACIAL_WEAKNESS": {
    "id": "SX:FACIAL_WEAKNESS",
@@ -1328,7 +1456,8 @@
     "E_83",
     "E_156"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:PTOSIS": {
    "id": "SX:PTOSIS",
@@ -1342,7 +1471,8 @@
    "ddx": [
     "E_172"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:OPHTHALMOPLEGIA": {
    "id": "SX:OPHTHALMOPLEGIA",
@@ -1356,7 +1486,8 @@
    "ddx": [
     "E_180"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DIPLOPIA": {
    "id": "SX:DIPLOPIA",
@@ -1370,7 +1501,8 @@
    "ddx": [
     "E_52"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TONGUE_PROTRUSION": {
    "id": "SX:TONGUE_PROTRUSION",
@@ -1384,7 +1516,8 @@
    "ddx": [
     "E_168"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DYSARTHRIA": {
    "id": "SX:DYSARTHRIA",
@@ -1398,7 +1531,8 @@
    "ddx": [
     "E_63"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SEIZURE": {
    "id": "SX:SEIZURE",
@@ -1412,7 +1546,8 @@
    "ddx": [
     "E_43"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TREMOR": {
    "id": "SX:TREMOR",
@@ -1424,7 +1559,8 @@
    "hpo": "HP:0001337",
    "hpo_name": "Tremor",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:CONFUSION": {
    "id": "SX:CONFUSION",
@@ -1438,7 +1574,8 @@
    "ddx": [
     "E_39"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MEMORY_IMPAIRMENT": {
    "id": "SX:MEMORY_IMPAIRMENT",
@@ -1450,7 +1587,8 @@
    "hpo": "HP:0002354",
    "hpo_name": "Memory impairment",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:INSOMNIA": {
    "id": "SX:INSOMNIA",
@@ -1462,7 +1600,8 @@
    "hpo": "HP:0100785",
    "hpo_name": "Insomnia",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SNORING": {
    "id": "SX:SNORING",
@@ -1474,7 +1613,8 @@
    "hpo": "HP:0025267",
    "hpo_name": "Snoring",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:SLEEP_APNEA": {
    "id": "SX:SLEEP_APNEA",
@@ -1488,7 +1628,8 @@
    "ddx": [
     "E_23"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DEPRESSED_MOOD": {
    "id": "SX:DEPRESSED_MOOD",
@@ -1500,7 +1641,8 @@
    "hpo": "HP:0000716",
    "hpo_name": "Depression",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:ANXIETY": {
    "id": "SX:ANXIETY",
@@ -1514,7 +1656,8 @@
    "ddx": [
     "E_16"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:MOOD_CHANGES": {
    "id": "SX:MOOD_CHANGES",
@@ -1528,7 +1671,8 @@
    "ddx": [
     "E_114"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:DEPERSONALIZATION": {
    "id": "SX:DEPERSONALIZATION",
@@ -1542,7 +1686,8 @@
    "ddx": [
     "E_171"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:FEAR_OF_DYING": {
    "id": "SX:FEAR_OF_DYING",
@@ -1556,7 +1701,8 @@
    "ddx": [
     "E_111"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EYE_PAIN": {
    "id": "SX:EYE_PAIN",
@@ -1568,7 +1714,8 @@
    "hpo": "HP:0200026",
    "hpo_name": "Ocular pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:RED_EYE": {
    "id": "SX:RED_EYE",
@@ -1582,7 +1729,8 @@
    "ddx": [
     "E_74"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EYE_DISCHARGE": {
    "id": "SX:EYE_DISCHARGE",
@@ -1594,7 +1742,8 @@
    "hpo": null,
    "hpo_name": null,
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EYE_ITCH": {
    "id": "SX:EYE_ITCH",
@@ -1608,7 +1757,8 @@
    "ddx": [
     "E_170"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EPIPHORA": {
    "id": "SX:EPIPHORA",
@@ -1622,7 +1772,8 @@
    "ddx": [
     "E_127"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:VISION_ABNORMAL": {
    "id": "SX:VISION_ABNORMAL",
@@ -1634,7 +1785,8 @@
    "hpo": "HP:0000504",
    "hpo_name": "Abnormality of vision",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:OTALGIA": {
    "id": "SX:OTALGIA",
@@ -1646,7 +1798,8 @@
    "hpo": "HP:0030766",
    "hpo_name": "Ear pain",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:TINNITUS": {
    "id": "SX:TINNITUS",
@@ -1658,7 +1811,8 @@
    "hpo": "HP:0000360",
    "hpo_name": "Tinnitus",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:HEARING_LOSS": {
    "id": "SX:HEARING_LOSS",
@@ -1670,7 +1824,8 @@
    "hpo": "HP:0000365",
    "hpo_name": "Hearing impairment",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "SX:EPISTAXIS": {
    "id": "SX:EPISTAXIS",
@@ -1682,7 +1837,8 @@
    "hpo": "HP:0000421",
    "hpo_name": "Epistaxis",
    "ddx": [],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:SMOKING": {
    "id": "RF:SMOKING",
@@ -1697,7 +1853,8 @@
     "E_79",
     "E_191"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:COPD": {
    "id": "RF:COPD",
@@ -1712,7 +1869,8 @@
     "E_123",
     "E_31"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:VTE_HISTORY": {
    "id": "RF:VTE_HISTORY",
@@ -1726,7 +1884,8 @@
    "ddx": [
     "E_109"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:IMMUNOCOMPROMISED": {
    "id": "RF:IMMUNOCOMPROMISED",
@@ -1740,7 +1899,8 @@
    "ddx": [
     "E_227"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:RECENT_SURGERY": {
    "id": "RF:RECENT_SURGERY",
@@ -1754,7 +1914,8 @@
    "ddx": [
     "E_196"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:IMMOBILISATION": {
    "id": "RF:IMMOBILISATION",
@@ -1768,7 +1929,8 @@
    "ddx": [
     "E_110"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:ACTIVE_CANCER": {
    "id": "RF:ACTIVE_CANCER",
@@ -1783,7 +1945,8 @@
     "E_34",
     "E_37"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:OBESITY": {
    "id": "RF:OBESITY",
@@ -1797,7 +1960,8 @@
    "ddx": [
     "E_70"
    ],
-   "implies": []
+   "implies": [],
+   "change": false
   },
   "RF:DDX_E_102": {
    "id": "RF:DDX_E_102",
@@ -3382,6 +3546,8 @@
   "기억력저하": "SX:MEMORY_IMPAIRMENT",
   "기절": "SX:SYNCOPE",
   "기침": "SX:COUGH",
+  "기침악화": "SX:COUGH_WORSENING",
+  "기침이늘어남": "SX:COUGH_WORSENING",
   "기침한뒤토함": "SX:POST_TUSSIVE_VOMITING",
   "기침할때피가나옴": "SX:HEMOPTYSIS",
   "낭포성섬유증": "RF:DDX_E_18",
@@ -3501,6 +3667,7 @@
   "숨이참": "SX:DYSPNEA",
   "숨차요": "SX:DYSPNEA",
   "숨참": "SX:DYSPNEA",
+  "숨참악화": "SX:DYSPNEA_WORSENING",
   "쉰목소리": "SX:HOARSENESS",
   "스테로이드제복용": "RF:DDX_E_44",
   "시야이상": "SX:VISION_ABNORMAL",
@@ -3631,6 +3798,7 @@
   "팔다리·얼굴마비나힘빠짐": "SX:PARALYSIS",
   "팔다리힘빠짐": "SX:LIMB_WEAKNESS",
   "편두통병력(본인·가족)": "RF:DDX_E_99",
+  "평소보다숨이더참": "SX:DYSPNEA_WORSENING",
   "폐렴과거력": "RF:DDX_E_118",
   "폐쇄성수면무호흡진단": "RF:DDX_E_186",
   "폐에물이찬적있음": "RF:DDX_E_5",

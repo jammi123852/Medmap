@@ -177,7 +177,12 @@ export function useConsult(patient, scenario, { api, speed = 1, visit = null, re
   const verify = useCallback((label) => commit(applyVerify(stateRef.current, label)), [commit])
   const ack = useCallback((label, key) => commit(applyAck(stateRef.current, label, key)), [commit])
   const order = useCallback((test, by = 'DOCTOR') => commit(applyOrder(stateRef.current, test, by)), [commit])
-  const report = useCallback((r) => commit(applyReport(stateRef.current, r)), [commit])
+  const report = useCallback((r) => {   // 89회차: 환자 답이 소견을 바꾸면 엔진을 다시 돌려 검사 추천에 반영
+    const prev = stateRef.current
+    const next = applyReport(prev, r)
+    commit(next)
+    if (next.findings !== prev.findings && (next.reports.at(-1)?.applied || []).some((a) => a.engine)) evaluate()
+  }, [commit, evaluate])
 
   const answer = useCallback((key, value, meta) => {
     const { state: next, changed } = applyAnswer(stateRef.current, key, value, meta)

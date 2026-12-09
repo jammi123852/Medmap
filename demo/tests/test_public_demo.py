@@ -58,8 +58,12 @@ def test_derived_rules_are_data_driven_and_connected():
     rules = yaml.safe_load((know / "derived_documentation.yaml").read_text(encoding="utf-8"))["rules"]
     used = set()
     for f in (know / "diseases").glob("*.yaml"):
-        for v in (yaml.safe_load(f.read_text(encoding="utf-8")).get("findings") or {}).values():
+        pk = yaml.safe_load(f.read_text(encoding="utf-8"))
+        for v in (pk.get("findings") or {}).values():
             used |= set(v.get("of") or []) | ({v["code"]} if v.get("code") else set())
+        for grp in ("criteria", "refuting", "severity", "safety"):   # 89회차: 경로에 직접 쓰인 조건 이름도 연결로 인정(예: 중증도 규칙의 rome_moderate_criteria_met)
+            for c in pk.get(grp) or []:
+                used |= {x.lstrip("-") for x in c.get("all_of") or []}
     for r in rules:
         assert r["source"].get("id"), r["id"]
         assert r["derive"] in used, f"{r['id']}: {r['derive']} 를 쓰는 기준 조건이 지식 묶음에 없음"

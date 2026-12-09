@@ -98,7 +98,7 @@ function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup,
           <Block id="b-tests" title="검사">
             <TestsPanel state={state} priorTests={patient.prior_tests} />
           </Block>
-          <Block id="b-reports" title="환자 자기보고" aside={<span className="muted">검사 설명에서 환자가 체크, 진단 아님</span>}>
+          <Block id="b-reports" title="환자 자기보고" aside={<span className="muted">검사 설명에서 환자가 고른 증상 상태 — 판단에 반영, 진단 아님</span>}>
             <PatientReports reports={state.reports} />
           </Block>
           <Block id="b-pinned" title="진료 기록에 연결한 발화">

@@ -845,3 +845,9 @@ body:has(.consult) { background: #F2F4F5; }
 .hm-node--dx { border-color: var(--c-ink, #101619); border-width: 2px; }
 .hm-node--empty { color: var(--c-ink-3, #5F6E77); border-style: dashed; font-size: 14px; }
 .hm-arrow { text-align: center; color: var(--c-ink-3, #5F6E77); font-size: 18px; line-height: 1; }
+
+/* 89회차 환자 증상 3가지 상태 */
+.cs-share__sym { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; list-style: none; }
+.cs-share__seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.cs-share__seg button { border: 1px solid var(--c-rule, #D5DCE0); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; color: var(--c-ink-2, #3B4850); min-height: 36px; }
+.cs-share__seg button[aria-pressed='true'] { background: var(--c-ink, #101619); border-color: var(--c-ink, #101619); color: #fff; }

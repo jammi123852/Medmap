@@ -163,3 +163,20 @@ export const CARE_AFTER = {
     ],
   },
 }
+
+// 89회차: 검사 설명 화면의 환자용 증상 문구 → 통합 어휘 개념(엔진 입력). 문구마다 사람이 정한 대응(추정 연결 없음).
+// 'A 또는 B' 처럼 하나로 정할 수 없는 문구는 빈 목록 = 엔진에 넣지 않고 의사 화면 기록에만 남긴다.
+// 여러 개념에 걸친 문구('기침과 가래')는 '있음'일 때만 넣고 '없음'은 넣지 않는다(둘 중 하나만 있을 수 있음).
+export const PATIENT_SYMPTOM_CONCEPTS = {
+  '갑자기 심해지는 숨참': ['SX:DYSPNEA'],
+  '숨 쉴 때 찌르는 가슴 통증': ['SX:PLEURITIC_PAIN'],
+  '한쪽 다리가 붓거나 아픔': [],
+  '피 섞인 가래': ['SX:HEMOPTYSIS'],
+  '어지럽거나 정신을 잃음': [],
+  '평소보다 숨이 더 참': ['SX:DYSPNEA_WORSENING'],
+  '기침이 늘어남': ['SX:COUGH_WORSENING'],
+  '가래가 많아지거나 색이 변함': ['SX:SPUTUM_INCREASE'],
+  '열 또는 오한': [],
+  '기침과 가래': ['SX:COUGH', 'SX:SPUTUM'],
+  '숨 쉴 때 아픈 가슴': ['SX:PLEURITIC_PAIN'],
+}

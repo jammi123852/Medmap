@@ -46,3 +46,14 @@ def test_conflict_when_criteria_and_refuting_both_met():
 def test_no_conflict_in_plain_confirmation():
     r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간이라 폐색전증 확정합니다")
     assert "conflict" not in r["review"]
+
+
+def test_conflict_shows_pivot_and_checks():
+    r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간인데 디다이머 음성이라 폐색전증 확정합니다")
+    cf = r["review"]["conflict"]
+    prob = next(p for p in cf["pivots"] if p["fact"] == "OBS:PE_CLINICAL_PROBABILITY")
+    assert prob["current"].startswith("같은 관찰이 양쪽")
+    assert {"HIGH": "CRITERIA", "LOW": "REFUTING"}.items() <= {a["value"]: a["leaves_only"] for a in prob["alternatives"]}.items()
+    dd = next(p for p in cf["pivots"] if p["fact"] == "OBS:DDIMER_INTERPRETATION")
+    assert dd["alternatives"][0]["value_ko"] == "음성 아님" and dd["alternatives"][0]["leaves_only"] == "CRITERIA"
+    assert any("임상 확률" in c["item"] for c in cf["checks"])

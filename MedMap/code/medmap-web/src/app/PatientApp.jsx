@@ -318,8 +318,13 @@ function CareTab({ state, setState, api }) {
     setDecided((x) => ({ ...x, [m.id]: { d, st: 'SENDING' } }))
     try { await api.reply(token, { visit_id: m.visit_id, kind: 'DECISION', reply_to: m.id, payload: { test: m.payload.test, decision: d } }); setDecided((x) => ({ ...x, [m.id]: { d, st: 'SENT' } })) } catch { setDecided((x) => ({ ...x, [m.id]: { d, st: 'FAILED' } })) }
   }
+  const [symSend, setSymSend] = useState({})   // 89회차: 메시지별 증상 전송 상태(보내는 중·전달됨·실패) — 전에는 환자에게 결과가 안 보였음
   const symptoms = async (m, items) => {
-    try { await api.reply(token, { visit_id: m.visit_id, kind: 'SYMPTOM_CHECK', reply_to: m.id, payload: { test: m.payload.test, items } }) } catch { /* 다시 시도 가능 */ }
+    setSymSend((x) => ({ ...x, [m.id]: 'SENDING' }))
+    try {
+      await api.reply(token, { visit_id: m.visit_id, kind: 'SYMPTOM_CHECK', reply_to: m.id, payload: { test: m.payload.test, items } })
+      setSymSend((x) => ({ ...x, [m.id]: 'SENT' }))
+    } catch { setSymSend((x) => ({ ...x, [m.id]: 'FAILED' })) }   // 다시 보낼 수 있음
   }
   return (
     <section className="pa-page" aria-label="진료">
@@ -345,7 +350,7 @@ function CareTab({ state, setState, api }) {
       {tests.map((m) => (
         <div key={m.id} className="pa-card">
           <PatientShareCard testKey={m.payload?.test} decided={decided[m.id]?.d} decideSend={decided[m.id]?.st}
-            onDecide={(d) => decide(m, d)} onSendSymptoms={(items) => symptoms(m, items)} />
+            onDecide={(d) => decide(m, d)} onSendSymptoms={(items) => symptoms(m, items)} symptomSend={symSend[m.id]} />
         </div>))}
       {token && (
         <>

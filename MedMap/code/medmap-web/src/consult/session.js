@@ -1,7 +1,8 @@
 // 진료 세션 상태(순수 함수). 발화 조각·사건 → 상태 갱신. 엔진 호출은 useConsult(훅)가 담당.
 import { extractSegment } from './extract.js'
 import { TESTS } from './catalog.js'
-import { symptomMeta, impliedMeta } from './symptomVocab.js'
+import { symptomMeta, impliedMeta, concept } from './symptomVocab.js'
+import { PATIENT_SYMPTOM_CONCEPTS } from './catalog.js'
 
 const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 const isoOf = (e) => `${e.date}T${e.time || '12:00'}:00+09:00`
@@ -182,10 +183,52 @@ export function applyAck(state, label, key) {
   return { ...state, acks: { ...(state.acks || {}), [label]: key }, events: [...state.events, { t: state.clock, kind: 'ACK', text: `재검토 알림 확인: ${label}` }] }
 }
 
-// 환자 자기보고(검사 설명 화면에서 체크한 평소 증상). 진단이 아니며 엔진 입력에도 넣지 않는다(엔진 어휘 없음).
+// 환자 자기보고(검사 설명 화면에서 증상마다 '요즘 있음/평소에도 있던 증상/없음'). 진단이 아니다.
+// 89회차: 상태가 있는 항목은 통합 어휘 개념으로 소견에 넣어 엔진이 다시 계산하게 한다(검사 추천이 환자 답을 반영).
+//   요즘 있음 → 있음 · 평소에도 있던 증상 → 있음(평소부터) — 단 변화형('평소보다 숨이 더 참' 등)은 '늘어남 없음'으로 보고 상위 증상만 평소부터 있음
+//   없음 → 없음(개념이 하나인 문구만) · 진료 중 대화·의사 입력으로 이미 확인한 소견은 바꾸지 않는다(그쪽이 우선).
+//   상태 없는 옛 형식(체크만)은 기록에만 남긴다.
+export function reportFindings(findings, report, clock) {
+  const out = new Map(findings)
+  const applied = []
+  const put = (m, cid, status, baseline, item) => {
+    const prev = out.get(m.id)
+    if (prev && !['PREVISIT', 'PATIENT_CHECK'].includes(prev.source)) return false
+    out.set(m.id, { id: m.id, label: m.label, engine: m.engine, status, baseline, source: 'PATIENT_CHECK', t: clock, symptom: item.symptom, concept: cid })
+    applied.push({ symptom: item.symptom, label: m.label, status, baseline, engine: m.engine })
+    return true
+  }
+  // 상태 읽기: 새 형식 state(NOW·BASELINE·NO) 또는 기존 형식 answer(YES·NO·UNSURE)+onset(BASELINE·NEW·WORSE)
+  const stateOf = (it) => it.state || (it.answer === 'YES' ? (it.onset === 'BASELINE' ? 'BASELINE' : 'NOW') : it.answer === 'NO' ? 'NO' : null)
+  for (const it0 of report.items || []) {
+    const it = { ...it0, state: stateOf(it0) }
+    if (!it.state) continue
+    const cids = PATIENT_SYMPTOM_CONCEPTS[it.symptom] || []
+    if (!cids.length || (it.state === 'NO' && cids.length !== 1)) continue
+    for (const cid of cids) {
+      const m = impliedMeta(cid)
+      if (!m) continue
+      const ch = Boolean(concept(cid)?.change)
+      const status = it.state === 'NO' || (it.state === 'BASELINE' && ch) ? 'ABSENT' : 'PRESENT'
+      put(m, cid, status, status === 'PRESENT' && it.state === 'BASELINE', it)
+      // 있음이면 상위 개념도 있음(없을 때만) · 변화형을 '평소에도 있음'이라 하면 상위 증상은 평소부터 있음
+      if (it.state !== 'NO' && (status === 'PRESENT' || ch)) {
+        for (const p of m.implies || []) {
+          const pm = impliedMeta(p)
+          if (pm && !out.has(pm.id)) put(pm, p, 'PRESENT', it.state === 'BASELINE', it)
+        }
+      }
+    }
+  }
+  return { findings: out, applied }
+}
+
 export function applyReport(state, report) {
-  const reports = [...(state.reports || []).filter((r) => !(r.test === report.test && r.msg_id === report.msg_id)), report]
-  return { ...state, reports, events: [...state.events, { t: state.clock, kind: 'REPORT', text: `환자 자기보고: ${report.items.length}개 증상 체크(${report.test})` }] }
+  const reports = [...(state.reports || []).filter((r) => !(r.test === report.test && r.msg_id === report.msg_id))]
+  const { findings, applied } = reportFindings(state.findings, report, state.clock)
+  reports.push({ ...report, applied })
+  const nEng = applied.filter((a) => a.engine).length
+  return { ...state, findings, reports, events: [...state.events, { t: state.clock, kind: 'REPORT', text: `환자 자기보고: ${report.items.length}개 증상(${report.test})${nEng ? ` — 판단 엔진에 ${nEng}개 반영` : ''}` }] }
 }
 
 // 검사 시행(의뢰) — 환자 동의와 따로 기록한다. 동의만으로는 시행으로 보지 않는다.

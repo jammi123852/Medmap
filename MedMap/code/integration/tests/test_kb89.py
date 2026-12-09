@@ -19,6 +19,8 @@ class Kb89(unittest.TestCase):
         ls = {"ctpa_segmental_or_proximal_defect": "T", "pe_prob_intermediate_or_high": "T", "perfusion_scan_normal": "T"}
         r = J._kb89(_result(ls, refuted=True))
         self.assertTrue(r["conflict"]["criteria_met"] and r["conflict"]["refuting_met"])
+        self.assertTrue(r["conflict"]["pivots"])   # 89회차: 가르는 관찰
+        self.assertTrue(r["conflict"]["checks"])   # 확인 검사
 
     def test_missing_or_bad_input_attaches_nothing(self):
         self.assertEqual(J._kb89({}), {})
