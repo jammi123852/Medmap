@@ -1,7 +1,7 @@
 name: app-tests
 on:
   push:
-    paths: ["MedMap/code/**", ".github/workflows/app.yml"]
+    paths: ["MedMap/code/**", "MedMap/research/**", ".github/workflows/app.yml"]
   pull_request:
     paths: ["MedMap/code/**"]
 jobs:
@@ -28,6 +28,11 @@ jobs:
         run: |
           pip install -r requirements-api.txt
           python -m unittest discover -s tests
+      - name: 통합 서버 시험(환자 연결·진료 기록·진단 검토 — 공개판 연구 엔진 MedMap/research/exp 사용)
+        working-directory: MedMap/code/integration
+        env:
+          PYTHONPATH: "..:."
+        run: python -m unittest discover -s tests
       - name: 서버 기동 확인
         run: |
           python -m uvicorn medmap.api:app --port 8000 &

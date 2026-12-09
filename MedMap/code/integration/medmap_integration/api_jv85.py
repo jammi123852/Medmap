@@ -1,0 +1,224 @@
+"""85회차 의료진 판단 검증 endpoint(/v1/integration/jv/*). 연구용 개발·시연 환경 전용 — 임상 승인 제품 아님.
+
+- 플래그 MEDMAP_RESEARCH_JV=1 일 때만 동작(꺼져 있으면 404).
+- 판단 계산 = 연구 공통 코어(jv.pipeline.verify_full)를 별도 상주 프로세스(MEDMAP_JV_CORE/tools/jv_service.py)로 호출. 이 파일에는 판단 알고리즘이 없다
+  (제품이 연구 코드를 복사해 따로 판단하지 않음 — 같은 코어를 부른다). 별도 프로세스인 이유: 서버가 같은 프로세스에서 쓰는 BASE-11 모듈과 이름 충돌 방지.
+- 판단 기록은 서버 메모리의 세션별 판(version) 목록에 추가만 한다(이전 판 수정·삭제 없음). 서버 재시작 시 사라짐(시연용).
+- 환자 정보를 로그에 남기지 않는다(오류 유형만).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import subprocess
+import sys
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field
+
+LOG = logging.getLogger("medmap.integration.jv85")
+router = APIRouter()
+_LOCK = threading.Lock()
+_PROC: dict = {}
+_SESSIONS: dict[str, list] = {}
+MAX_SESSIONS = 200
+
+
+def _api():
+    from medmap import api
+    return api
+
+
+def _enabled():
+    if os.environ.get("MEDMAP_RESEARCH_JV") != "1":
+        raise _api().ApiError(404, "RESEARCH_JV_DISABLED", "RESEARCH_JV_DISABLED")
+
+
+def _core() -> Path:
+    repo = Path(__file__).resolve().parents[3] / "research" / "exp" / "jv87_20261209"     # 공개 저장소판: MedMap/research/exp 의 판단 검증 코어
+    return Path(os.environ.get("MEDMAP_JV_CORE") or (repo if repo.is_dir() else Path.home() / "medmap-worktrees" / "main-ai" / "exp" / "jv87_20261209")).resolve()
+
+
+CALL_TIMEOUT_S = float(os.environ.get("MEDMAP_JV_TIMEOUT_S", "30"))
+_LOGF: dict = {}
+
+
+def _call(req: dict) -> dict:
+    """상주 코어 실행기에 요청 1건(JSON 한 줄) → 응답. 실행기가 죽어 있으면 다시 띄운다. 한 번에 한 요청(직렬).
+    87회차: 응답 대기 시간 제한(MEDMAP_JV_TIMEOUT_S, 기본 30초) — 넘으면 실행기를 종료하고 503(코어가 멈춰 API 전체가 멈추던 문제).
+    로그 파일은 한 번만 열어 재사용. 오류 응답의 유형 코드(예외 이름만, 환자 정보 없음)를 그대로 전달."""
+    import select
+    with _LOCK:
+        p = _PROC.get("p")
+        if p is None or p.poll() is not None:
+            core = _core()
+            svc = core / "tools" / "jv_service.py"
+            if not svc.is_file():
+                raise _api().ApiError(503, "JV_CORE_NOT_FOUND", "JV_CORE_NOT_FOUND")
+            if "f" not in _LOGF:
+                logd = Path(os.environ.get("MEDMAP_JV_LOG_DIR", str(core / "logs")))
+                logd.mkdir(parents=True, exist_ok=True)
+                _LOGF["f"] = open(logd / "jv_service.stderr.log", "a")
+            py = os.environ.get("MEDMAP_JV_PYTHON") or sys.executable   # 공개 저장소판: 서버와 같은 파이썬(개발 PC 는 ~/ai_env)
+            p = subprocess.Popen([py, "-I", str(svc)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=_LOGF["f"],
+                                 text=True, cwd=str(core))
+            _PROC["p"] = p
+        p.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
+        p.stdin.flush()
+        ready, _, _ = select.select([p.stdout], [], [], CALL_TIMEOUT_S if req.get("op") != "health" else max(CALL_TIMEOUT_S, 300))
+        if not ready:
+            LOG.warning("JV_CORE_TIMEOUT")
+            p.kill()
+            _PROC.pop("p", None)
+            raise _api().ApiError(503, "JV_CORE_TIMEOUT", "JV_CORE_TIMEOUT")
+        line = p.stdout.readline()
+    if not line:
+        raise _api().ApiError(500, "JV_CORE_EXITED", "JV_CORE_EXITED")
+    r = json.loads(line)
+    if not r.get("ok"):
+        kind = str(r.get("error_type") or "")
+        LOG.warning("JV_CORE_ERROR %s", kind[:40])
+        raise _api().ApiError(422 if kind in ("ValueError", "KeyError", "TypeError") else 500, "JV_CORE_ERROR", "JV_CORE_ERROR")
+    return r["out"]
+
+
+class Reason(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=120)
+    value: float | str | None = None
+    unit: str | None = Field(default=None, max_length=24)
+    b09_test: str | None = Field(default=None, max_length=24)
+    b09_code: str | None = Field(default=None, max_length=64)
+
+
+class Judgment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    disease_text: str = Field(min_length=1, max_length=80)
+    stage: Literal["SUSPECTED", "WORKING", "CONFIRMED", "RULED_OUT", "WITHDRAWN", "UNSPECIFIED"] = "SUSPECTED"
+    at: str = Field(max_length=40)
+    reasons: list[Reason] = Field(default_factory=list, max_length=20)
+
+
+class Observation(BaseModel):
+    """환자 관측(구조화 입력). 검사: obs_type=lab + b09_test·value·unit·observed_at(채취)·available_at(결과 확인). 관찰: b09_code + polarity."""
+    model_config = ConfigDict(extra="forbid")
+    obs_type: Literal["lab", "test", "symptom_finding", "disease", "other"]
+    name: str | None = Field(default=None, max_length=80)
+    b09_test: str | None = Field(default=None, max_length=24)
+    b09_code: str | None = Field(default=None, max_length=64)
+    cid: str | None = Field(default=None, max_length=24)
+    value: float | str | None = None
+    unit: str | None = Field(default=None, max_length=24)
+    ref: list[float] | None = Field(default=None, min_length=2, max_length=2)
+    polarity: Literal["PRESENT", "ABSENT", "UNCERTAIN"] | None = None
+    test_state: Literal["NOT_ORDERED", "ORDERED", "AWAITING_PROCEDURE", "PERFORMED", "RESULT_PENDING", "RESULTED", "CORRECTED", "CANCELLED",
+                        "NOT_PERFORMED", "UNKNOWN"] | None = None
+    observed_at: str | None = Field(default=None, max_length=40)
+    available_at: str | None = Field(default=None, max_length=40)
+    subject: Literal["PATIENT", "FAMILY", "OTHER"] = "PATIENT"
+
+
+class VerifyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    judgment: Judgment
+    observations: list[Observation] = Field(default_factory=list, max_length=300)
+    timezone: str | None = Field(default=None, max_length=40)
+    policy: Literal["T2", "T3"] = "T2"
+    source: Literal["STRUCTURED_DEMO", "STRUCTURED_MANUAL", "EXTRACTED"] = "STRUCTURED_MANUAL"
+
+
+class UpdateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    new_observations: list[Observation] = Field(min_length=1, max_length=100)
+    review_at: str = Field(max_length=40)
+
+
+def _case(body: VerifyBody, sid: str) -> dict:
+    c = {"case_id": sid, "judgment": body.judgment.model_dump(exclude_none=True),
+         "observations": [o.model_dump(exclude_none=True) for o in body.observations]}
+    if body.timezone:
+        c["timezone"] = body.timezone
+    return c
+
+
+@router.get("/v1/integration/jv/health")
+def jv_health() -> dict:
+    _enabled()
+    return dict(_call({"op": "health"}), research_only=True)
+
+
+@router.post("/v1/integration/jv/verify")
+def jv_verify(body: VerifyBody) -> dict:
+    _enabled()
+    sid = uuid.uuid4().hex[:16]
+    case = _case(body, sid)
+    out = _call({"op": "verify", "case": case, "policy": body.policy})
+    with _LOCK:
+        if len(_SESSIONS) >= MAX_SESSIONS:
+            _SESSIONS.pop(next(iter(_SESSIONS)))
+        _SESSIONS[sid] = [{"version": 1, "at": datetime.now(timezone.utc).isoformat(), "case": case, "policy": body.policy, "source": body.source, "result": out}]
+    return {"session_id": sid, "version": 1, "source": body.source, "research_only": True, "result": out}
+
+
+@router.post("/v1/integration/jv/{sid}/update")
+def jv_update(sid: str, body: UpdateBody) -> dict:
+    _enabled()
+    with _LOCK:
+        hist = _SESSIONS.get(sid)
+    if not hist:
+        raise _api().ApiError(404, "JV_SESSION_NOT_FOUND", "JV_SESSION_NOT_FOUND")
+    last = hist[-1]
+    new = [o.model_dump(exclude_none=True) for o in body.new_observations]
+    out = _call({"op": "update", "case": last["case"], "new_observations": new, "review_at": body.review_at, "policy": last["policy"]})
+    case2 = dict(last["case"], observations=list(last["case"]["observations"]) + [dict(o, origin=o.get("origin") or "REAL_FOLLOWUP") for o in new],
+                 review_at=body.review_at)
+    entry = {"version": last["version"] + 1, "at": datetime.now(timezone.utc).isoformat(), "case": case2, "policy": last["policy"], "source": last["source"],
+             "result": out, "added": new}
+    with _LOCK:
+        hist.append(entry)   # 추가만 — 이전 판 보존
+    return {"session_id": sid, "version": entry["version"], "research_only": True, "result": out}
+
+
+class UtteranceBody(BaseModel):
+    """87회차: 의사 발화(음성 인식 결과 또는 직접 입력 문장) → 해석 → 검증. 의사 확인 단계 없이 바로 검증(사용자 결정 2026-12-09)."""
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2000)
+    policy: Literal["T2", "T3"] = "T2"
+    source: Literal["VOICE", "TYPED"] = "TYPED"
+    record_observations: list[Observation] = Field(default_factory=list, max_length=300)
+
+
+@router.post("/v1/integration/jv/verify_utterance")
+def jv_verify_utterance(body: UtteranceBody) -> dict:
+    _enabled()
+    import time as _t
+    t0 = _t.perf_counter()
+    out = _call({"op": "utterance", "text": body.text, "policy": body.policy, "at": datetime.now(timezone.utc).isoformat(),
+                 "record_observations": [o.model_dump(exclude_none=True) for o in body.record_observations]})
+    server_ms = (_t.perf_counter() - t0) * 1000
+    if out.get("status") != "OK":
+        return {"status": out.get("status"), "parsed": out.get("parsed"), "research_only": True, "server_ms": server_ms}
+    sid = uuid.uuid4().hex[:16]
+    with _LOCK:
+        if len(_SESSIONS) >= MAX_SESSIONS:
+            _SESSIONS.pop(next(iter(_SESSIONS)))
+        _SESSIONS[sid] = [{"version": 1, "at": datetime.now(timezone.utc).isoformat(), "case": out["case"], "policy": body.policy,
+                           "source": "UTTERANCE_" + body.source, "result": out["result"]}]
+    return {"status": "OK", "session_id": sid, "version": 1, "source": "UTTERANCE_" + body.source, "research_only": True, "parsed": out["parsed"],
+            "result": out["result"], "timing_ms": dict(out.get("timing_ms") or {}, server_total=server_ms)}
+
+
+@router.get("/v1/integration/jv/{sid}/history")
+def jv_history(sid: str) -> dict:
+    _enabled()
+    hist = _SESSIONS.get(sid)
+    if not hist:
+        raise _api().ApiError(404, "JV_SESSION_NOT_FOUND", "JV_SESSION_NOT_FOUND")
+    return {"session_id": sid, "versions": [{"version": h["version"], "at": h["at"], "added": h.get("added"),
+                                             "axes": h["result"].get("axes"), "states": h["result"]["run"].get("states")} for h in hist]}
