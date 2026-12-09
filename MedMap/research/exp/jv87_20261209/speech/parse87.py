@@ -531,9 +531,30 @@ def _assemble(raw, t, mentions, unparsed, at, age):
     # requires_judgment 가 있으면 같은 발화에서 그 질환을 판단(배제 아님)했을 때만. ABSENT 는 파생하지 않음(하나 없다고 전체 없음 아님).
     for rule in L.DERIVED_RULES:
         rj = rule.get("requires_judgment")
-        if rj and not any(j["disease_code"] == rj and j["stage"] != "RULED_OUT" for j in judgments):
+        if rj and not any(j["disease_code"] == rj and (rule.get("include_ruled_out") or j["stage"] != "RULED_OUT") for j in judgments):
             continue
         if any(o.get("b09_code") == rule["derive"] for o in obs):
+            continue                      # 의사가 직접 말한 값이 우선
+        if rule.get("kind") == "score":   # 88회차: 점수형 규칙(항목 참·거짓·모름 → 점수 범위 → 구간이 확정될 때만)
+            _ops = {">": lambda a, b: a > b, ">=": lambda a, b: a >= b, "<": lambda a, b: a < b, "<=": lambda a, b: a <= b}
+            lo = hi = 0.0
+            comps = {}
+            for c in rule["components"]:
+                v = None
+                if c.get("vital"):
+                    vs = [o for o in obs if o.get("vital") == c["vital"] and isinstance(o.get("value"), (int, float))]
+                    if vs:
+                        v = _ops[c["op"]](vs[-1]["value"], c["value"])
+                else:
+                    pol = {o.get("polarity") for o in obs if (o.get("b09_code") or o.get("finding_code")) in c["any_present"]}
+                    v = True if "PRESENT" in pol else (False if "ABSENT" in pol else None)
+                comps[c["id"]] = v
+                lo += c["points"] if v is True else 0.0
+                hi += c["points"] if v is not False else 0.0
+            val = next((b["value"] for b in rule["bands"] if ("above" in b and lo > b["above"]) or ("at_most" in b and hi <= b["at_most"])), None)
+            if val:
+                obs.append({"oid": f"DERIVED:{rule['id']}", "obs_type": "symptom_finding", "b09_code": rule["derive"], "name": rule["name"], "polarity": "PRESENT",
+                            "value": val, "observed_at": at, "available_at": at, "derived": {"score_range": [lo, hi], "components": comps, "source": rule["source"]}})
             continue
         excl = set(rule.get("exclude") or [])
         src = [o for o in obs if o.get("polarity") == "PRESENT" and (o.get("b09_code") or o.get("finding_code")) in rule["from"]

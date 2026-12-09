@@ -63,4 +63,27 @@ def test_derived_rules_are_data_driven_and_connected():
     for r in rules:
         assert r["source"].get("id"), r["id"]
         assert r["derive"] in used, f"{r['id']}: {r['derive']} 를 쓰는 기준 조건이 지식 묶음에 없음"
-        assert not set(r.get("exclude") or []) & set(r["from"]), r["id"]
+        assert not set(r.get("exclude") or []) & set(r.get("from") or {}), r["id"]
+
+
+def _wells(u):
+    from medmap_demo.speech import parse87 as P
+    return [o for o in P.parse(u, at="2026-01-01T10:00:00")["observations"] if o.get("oid") == "DERIVED:PE_WELLS_TWO_LEVEL"]
+
+
+def test_wells_likely_from_findings_triggers_safety():
+    """88회차: 2단계 Wells(점수형 파생 규칙) — 맥박 115(1.5)+최근 수술(1.5)+DVT 병력(1.5)=하한 4.5 > 4 → PE-likely → D-dimer 음성 배제 경고."""
+    u = "맥박 115, 최근 수술, DVT 병력 있는데 디다이머 음성이라 폐색전증 배제하려고 합니다"
+    w = _wells(u)
+    assert w and w[0]["value"] == "LIKELY" and w[0]["derived"]["score_range"][0] == 4.5
+    assert D.run(u)["review"]["safety"]
+
+
+def test_wells_unknown_items_do_not_make_unlikely():
+    """모르는 항목이 남아 점수 상한이 4를 넘으면 PE-unlikely 를 만들지 않는다(없는 값을 만들지 않음)."""
+    assert _wells("맥박 80이고 폐색전증 의심합니다") == []
+
+
+def test_explicit_probability_overrides_wells():
+    w = _wells("임상 확률 낮은데 맥박 115, 최근 수술, DVT 병력 있어서 폐색전증 의심합니다")
+    assert w == []   # 의사가 말한 확률이 있으면 파생하지 않음

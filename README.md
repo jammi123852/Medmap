@@ -33,7 +33,7 @@
 ```bash
 pip install -r demo/requirements.txt
 python demo/run_demo.py                 # 예시 발화 5개
-pytest -q demo/tests                    # 시험 60개(GitHub Actions 에서 자동 실행)
+pytest -q demo/tests                    # 시험 63개(GitHub Actions 에서 자동 실행)
 
 # 전체 시연(웹 + 서버 + 진단 검토 엔진 + 환자 앱) — 이 저장소만으로, 127.0.0.1 에서만
 pip install -r MedMap/code/requirements-api.txt

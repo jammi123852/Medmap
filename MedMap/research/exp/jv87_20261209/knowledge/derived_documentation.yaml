@@ -37,3 +37,23 @@ rules:
       MM:DYSPNEA_WORSENING: null
     source: {id: B09-CAP19, location: Introduction, quote: "signs and symptoms of pneumonia with radiographic confirmation"}
     why: "지침(ATS/IDSA 2019)은 초기 임상 진단 기준(증상 목록)을 다루지 않음 — 'does not address either the initial clinical diagnostic criteria' → 의사가 폐렴 판단의 근거로 말한 소견만 인정"
+  - id: PE_WELLS_TWO_LEVEL
+    kind: score
+    derive: OBS:PE_CLINICAL_PROBABILITY
+    name: PE clinical probability (two-level Wells, derived)
+    requires_judgment: MM:PE
+    include_ruled_out: true          # 배제 판단에도 계산(높은 확률에서 D-dimer 음성 배제 경고에 필요)
+    # 항목 값: 해석된 관측이 '있음'이면 참, '없음'이면 거짓, 말하지 않았으면 모름(0점~최대 점수 사이). 점수 범위가 한쪽 구간에 다 들어갈 때만 만든다.
+    # DVT 징후는 원 정의가 '부종 + 심부정맥 압통'이라 한쪽 다리 부종만으로 점수를 주지 않는다(의사가 DVT 징후라고 말할 때만).
+    components:
+      - {id: dvt_signs, points: 3.0, any_present: [FIND:DVT_SIGNS]}
+      - {id: pe_most_likely, points: 3.0, any_present: [FIND:PE_MOST_LIKELY]}
+      - {id: heart_rate_over_100, points: 1.5, vital: HR, op: ">", value: 100}
+      - {id: immobilisation_or_surgery, points: 1.5, any_present: [FIND:RECENT_SURGERY_OR_IMMOBILISATION]}
+      - {id: previous_dvt_or_pe, points: 1.5, any_present: [MM:HX_VTE]}
+      - {id: haemoptysis, points: 1.0, any_present: [MM:CC_HEMOPTYSIS]}
+      - {id: active_malignancy, points: 1.0, any_present: [FIND:ACTIVE_MALIGNANCY]}
+    bands:
+      - {above: 4, value: LIKELY}       # 점수 하한 > 4
+      - {at_most: 4, value: UNLIKELY}   # 점수 상한 ≤ 4(모르는 항목을 모두 참으로 쳐도 4 이하)
+    source: {id: WELLS-2LEVEL, url: "https://aaamedicines.org.uk/guidelines/cardiovascular-system/diagnosis-and-treatment-of-venous-thromboembolism/", note: "two-level Wells; 같은 점수표 jv/pe_probability86.py"}

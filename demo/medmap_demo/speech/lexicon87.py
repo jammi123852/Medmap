@@ -85,6 +85,8 @@ FINDINGS = {
     "MM:HX_LOWER_LIMB_FRACTURE": {"en": "fracture of lower limb", "pat": [r"(?:하지|다리|대퇴|고관절|경골|발목)\s*(?:뼈\s*)?골절", r"lower\s+limb\s+fracture", r"hip\s+fracture"]},
     "FIND:RECENT_SURGERY_OR_IMMOBILISATION": {"en": "recent surgery", "pat": [r"최근\s*(?:\d+\s*주\s*(?:내|이내)?\s*)?수술", r"수술\s*(?:후|받은\s*지)", r"(?:장기간\s*)?(?:침상\s*안정|부동|와상)", r"immobili[sz]", r"post\s*-?\s*op"]},
     "FIND:ACTIVE_MALIGNANCY": {"en": "malignant neoplastic disease", "pat": [r"(?:활동성\s*)?암\s*(?:환자|치료\s*중|으로\s*항암)", r"항암\s*(?:치료|중)", r"악성\s*종양", r"active\s+(?:cancer|malignancy)"]},
+    "FIND:DVT_SIGNS": {"en": "clinical signs of DVT", "pat": [r"(?:dvt|심부\s*정맥\s*혈전(?:증)?)\s*(?:의\s*)?(?:임상\s*)?(?:징후|소견)", r"(?:종아리|하지|다리)\s*(?:심부\s*정맥\s*)?압통"]},
+    "FIND:PE_MOST_LIKELY": {"en": "alternative diagnosis less likely than PE", "pat": [r"(?:다른|대체|대안)\s*(?:진단|질환)(?:은|는|의)?\s*(?:가능성\s*(?:이|은)?\s*)?(?:낮|떨어|덜)", r"alternative\s+(?:diagnosis\s+)?(?:is\s+)?less\s+likely"]},
     "MM:HX_COPD_DIAGNOSED": {"en": "history of copd", "pat": [r"copd\s*(?:병력|과거력|진단\s*받|환자)", r"만성\s*폐쇄성\s*폐\s*질환\s*(?:병력|환자)"]},
     "MM:HX_RISK_EXPOSURE": {"en": "smoker", "pat": [r"흡연(?:자|력)?", r"담배", r"\d+\s*갑\s*년", r"pack\s*-?\s*years?", r"smok", r"분진\s*노출", r"직업적\s*노출"]},
     "MM:HX_RECURRENT_LRTI": {"en": "recurrent lower respiratory tract infection", "pat": [r"반복\s*(?:적인|되는)?\s*(?:하기도|폐)\s*(?:감염|렴)"]},
