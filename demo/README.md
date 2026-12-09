@@ -10,7 +10,7 @@ pip install -r demo/requirements.txt
 python demo/run_demo.py                     # 예시 발화 5개
 python demo/run_demo.py "흉통 있고 디다이머 양성이라 폐색전증 의심합니다"
 python demo/run_demo.py --json "..."         # 결과 JSON
-pytest -q demo/tests                        # 시험 54개
+pytest -q demo/tests                        # 시험 60개
 ```
 
 ## 입력 → 출력 예시

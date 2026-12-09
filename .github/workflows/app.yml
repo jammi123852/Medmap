@@ -37,3 +37,11 @@ jobs:
         run: |
           python -m uvicorn medmap.api:app --port 8000 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health && exit 0; sleep 1; done; exit 1
+      - name: 전체 시연 서버(run_full_demo.sh) 기동·화면·API 확인
+        working-directory: .
+        run: |
+          bash MedMap/code/scripts/run_full_demo.sh 8790 > /tmp/demo.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8790/health >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8790/ > /dev/null
+          curl -sf http://127.0.0.1:8790/v1/handoff/status | grep -q '"enabled":true'
+          curl -sf -X POST http://127.0.0.1:8790/v1/integration/jv/verify_utterance -H 'content-type: application/json' -d '{"text":"흉통 있고 디다이머 양성이라 폐색전증 의심합니다"}' | grep -q PUBLIC_CORE

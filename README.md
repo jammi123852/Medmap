@@ -33,7 +33,11 @@
 ```bash
 pip install -r demo/requirements.txt
 python demo/run_demo.py                 # 예시 발화 5개
-pytest -q demo/tests                    # 시험 54개(GitHub Actions 에서 자동 실행)
+pytest -q demo/tests                    # 시험 60개(GitHub Actions 에서 자동 실행)
+
+# 전체 시연(웹 + 서버 + 진단 검토 엔진 + 환자 앱) — 이 저장소만으로, 127.0.0.1 에서만
+pip install -r MedMap/code/requirements-api.txt
+bash MedMap/code/scripts/run_full_demo.sh   # → http://127.0.0.1:8790/#/consult (의사) · /#/app (환자 앱, 휴대폰 폭)
 ```
 자세한 설명·입출력 예시·공개 데모와 전체 엔진의 차이: [`demo/README.md`](demo/README.md)
 
@@ -46,6 +50,25 @@ pytest -q demo/tests                    # 시험 54개(GitHub Actions 에서 자
 | 입력 범위 효과 | 같은 체류, 전체 입력 − 제한 입력 | 1,648 · 444 | 불필요 경고 −40.9%p [−43.6, −38.2], 달라진 판단 경고 −40.5%p [−45.1, −36.3] → 같은 경고량 비교 필요 | 같은 곳 |
 
 정답은 '퇴원 진단과 다름'이며 '당시 판단이 틀림'과 같지 않습니다. 진단 기준 '충족' 판정은 실제 기록에서 0건이었습니다(PE 임상 확률 등 판정 정보가 기록에 없음 — 실제 사용에서는 의사 발화로 받음).
+
+### 기술적 강점 — 다른 CDSS 와 무엇이 다른가 (코드 위치)
+기존 감별 진단 도구(DXplain·Isabel·Ada 류)는 **증상 → 질환 후보 목록**을, EHR 규칙 경보는 **2값 조건 경보**를 냅니다. MedMap 은 **의사가 세운 판단을 입력으로 받아 그 판단의 빈틈**을 지침 출처까지 추적해 보여 줍니다.
+
+| 강점 | 기존 방식 | MedMap | 코드 |
+|---|---|---|---|
+| 의사 판단 검증 | 판단을 입력받지 않음 | 판단·단계(의심/확정/배제)의 근거 충분성을 사실·의학적 가치·단계로 나눠 검토 | [`jv/pipeline.py`](MedMap/research/exp/jv87_20261209/jv/pipeline.py) · [`jv/validity.py`](MedMap/research/exp/jv87_20261209/jv/validity.py) |
+| 모르는 정보 처리 | 검사 안 함 = 음성(2값) | 있음·없음·**모름** 3값 + 같은 검사값 조건끼리 함의·모순 반영, '충족하려면 최소 무엇이 필요한가'(최소 결손) | [`vcore/mds.py`](demo/medmap_demo/vcore/mds.py) |
+| 1초 응답 | — | 최소 결손 계산을 2^n 진리표로 정확 동치 가속(47요청 55초 → 6.4초) | [`vcore/sufficient87.py`](demo/medmap_demo/vcore/sufficient87.py) |
+| **판정을 확정하는 다음 확인(88회차 신규)** | 일반 권고·정해진 순서 | 어떤 결과든 판정이 확정되는 최소 확인 집합 + 평균 확인 수가 최소인 적응형 순서(정확 계산) — 정해진 순서 대비 단독 **16%**·판단+감별 합동 **51%** 감소, 더 나빠진 상태 0, 보장 독립 검증 87/87·36/36 ([결과](docs/DECISIVE_CHECKS.md)) | [`vcore/decisive.py`](demo/medmap_demo/vcore/decisive.py) |
+| 감별 | 후보 나열 | 가상 검사 결과를 현재 판단 질환과 대안 질환에 **동시에** 적용해 그 검사가 실제로 두 병을 가르는지 계산(양방향 구별) | [`jv/bidir.py`](MedMap/research/exp/jv87_20261209/jv/bidir.py) · [`jv/acquire.py`](MedMap/research/exp/jv87_20261209/jv/acquire.py) |
+| 근거 추적 | 점수·확률(블랙박스) | 모든 판정이 지침 조문·인용문까지 이어짐. 확률을 만들지 않음. 인용문은 원문 대조(공개판은 해시 장부) | [`knowledge/diseases/*.yaml`](demo/medmap_demo/knowledge/diseases/) · [`quote_ledger.json`](MedMap/research/exp/base10b_general/knowledge/quote_ledger.json) |
+| 일반화(하드코딩 없음) | 규칙이 코드에 | 질환 = 출처 붙은 YAML. 증상 파생 규칙도 YAML(`derived_documentation.yaml`) — 질환 추가에 코드 수정 없음, 연결 검사 시험 포함 | [`derived_documentation.yaml`](demo/medmap_demo/knowledge/derived_documentation.yaml) |
+| 진료 중 입력 | 서식 입력·EHR 연동 | 의사 발화 → 로컬 음성 인식(LocalAgreement-2·한국어 환각 가드·발화 끝 판정) → 판단·검사값·부정·시점 해석 | [`speech/parse87.py`](demo/medmap_demo/speech/parse87.py) · [`stt_stream.py`](MedMap/code/medmap/stt_stream.py) · [`stt_turn.py`](MedMap/code/medmap/stt_turn.py) |
+| 환자 말 → 증상 | — | 한국어 자유문장 → 증상 항목(규칙 사전·결정적, 부정은 좁은 범위만) | [`intake/mapper.py`](MedMap/code/medmap/intake/mapper.py) |
+| 시점 안전 | 기록 시점 약함 | 결과 확인 시각 이후 정보는 판단에 쓰지 않음 | [`lab_results.py`](MedMap/code/integration/medmap_integration/lab_results.py) |
+| 진료 전·중·후 연결 | 진료실 안 | 환자 앱 기록 → 1회용 코드 연결 → 진료 전 기록(서버가 형식·SHA-256 재검사) → 진료 중 검토 → 의사 승인 기록을 환자 앱으로 | [`src/app/`](MedMap/code/medmap-web/src/app/) · [`api_link.py`](MedMap/code/integration/medmap_integration/api_link.py) |
+
+약점도 그대로 둡니다: 다루는 질환 10개(감별 도구는 수천 개), 임상 검증 없음(MIMIC 후향 평가만), 평균 확인 수는 결과 조합을 똑같이 센 값(임상 확률·검사 부담 아님).
 
 ### 무엇을 공개하지 않는가
 공개 데모와 전체판(연구용 로컬 실행본)의 차이입니다. 빠진 것은 모두 자료 이용 조건 때문이며, 공개분만으로 데모·시험은 그대로 실행됩니다.
@@ -190,13 +213,26 @@ flowchart LR
 
 ## 4. 화면
 
+**환자 앱 웹판(`#/app`, 휴대폰 폭)** — 팀원 휴대폰 앱의 디자인 패턴(이번 주 달력·카드·아래 탭·몸 상태 기록 버튼)을 따라 우리 웹에서 구현, 서버와 실제로 왕복합니다.
+
+| 이번 주(오늘 적은 몸 상태) | 몸 상태 기록(말·글 → 증상 → 상태 확인) | 진료(병원 연결·진료 전 기록 보내기·검사 설명 응답) |
+|---|---|---|
+| ![환자 앱 홈](docs/screens/app_home.png) | ![몸 상태 기록](docs/screens/app_record.png) | ![진료](docs/screens/app_care.png) |
+
+**의사 화면**
+
+| 상담(진료 대화 → 진단 검토, 환자 앱 기록 도착) | 판단 검증(발화 → 진단 기준 → 판정을 확정하는 다음 확인) |
+|---|---|
+| ![상담](docs/screens/consult.png) | ![판단 검증](docs/screens/verify.png) |
+
+**데모 흐름**: ① 환자 앱에서 몸 상태 기록 → ② 의사 상담 화면 '연결 코드 만들기' → 환자 앱에 코드 입력 → '진료 전 기록 보내기' → ③ 의사 화면에 기록 도착, '이 기록으로 진료 준비' → ④ 진료 대화가 진행되며 진단 기준 검토·검사 제안 → ⑤ 검사 설명을 환자 앱으로 → 환자가 응답 → ⑥ 진료 마무리, 의사 승인 기록이 환자 앱 '내가 받은 진료 기록'으로.
+
+<details><summary>2주차 화면(초기 버전)</summary>
+
 | 환자: 인계 번호 | 의사: 감별 후보와 다음 질문 | 의사: 환자 확인 소견 전체 표시 |
 |---|---|---|
 | ![인계 번호](MedMap/week02_2026-09-28_to_10-04/qa_screenshots/16_handoff_code_390.png) | ![의사 화면](MedMap/week02_2026-09-28_to_10-04/qa_screenshots/39_doctor_after3_390.png) | ![확인 소견](MedMap/week02_2026-09-28_to_10-04/qa_screenshots/doctor_confirmed_findings_1280.png) |
-
-**데모 시나리오**: ① 휴대폰에서 증상 입력·확인 → ② "다른 기기(진료실)로 보내기"로 8자리 번호 받기 → ③ PC 의사 화면에서 번호 입력 → ④ 현재 진단을 먼저 입력(또는 건너뛰기) → ⑤ 감별 후보와 다음 질문 확인 → ⑥ 환자가 확인한 소견 전체 확인
-
-> 참고: `MedMap/week02_2026-09-28_to_10-04/qa_screenshots/06_patient_end_390.png`은 **수정 전** 환자 화면입니다(질환명·확률이 보이던 상태). 이후 환자 화면에서는 진단 후보와 확률을 모두 숨겼습니다.
+</details>
 
 ## 5. 주차별 기록
 
@@ -277,6 +313,17 @@ flowchart LR
 ## 9. 실행 방법
 
 필요 환경: Python 3.12, Node.js 22 이상(개발 환경 v24). 서버 실행에 필요한 질문 사전과 모델 파일은 저장소에 들어 있습니다.
+
+**전체 시연(권장)** — 웹 빌드 + 통합 서버(진단 검토 엔진 `MedMap/research/exp/base11_combo`, 환자 연결, 인계 번호, 판단 검증 공개 코어)를 한 번에:
+
+```bash
+pip install -r MedMap/code/requirements-api.txt
+bash MedMap/code/scripts/run_full_demo.sh        # http://127.0.0.1:8790/#/consult · /#/doctor · /#/app · /#/handoff · /#/verify · /#/share
+```
+
+통합 서버 시험(107개+): `cd MedMap/code/integration && PYTHONPATH=..:. python -m unittest discover -s tests`. 연구 코드 전체와 필요한 자료 목록: [`MedMap/research/README.md`](MedMap/research/README.md).
+
+**옛 단독 실행(환자 문진 49질환 엔진만)**:
 
 ```bash
 cd MedMap/code

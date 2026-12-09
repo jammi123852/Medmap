@@ -12,3 +12,4 @@ logs/
 /MedMap/code/data/ddxplus/en/*
 !/MedMap/code/data/ddxplus/en/release_evidences.json
 !/MedMap/code/data/ddxplus/en/NOTICE.md
+MedMap/code/.demo_run/

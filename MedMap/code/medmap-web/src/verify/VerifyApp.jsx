@@ -142,6 +142,10 @@ function PublicReview({ r }) {
       <p data-testid="jv-public-state"><b>{CRIT_KO[c.state] ?? c.state}</b></p>
       {(c.satisfied_or_missing_paths ?? []).length > 0 && c.state !== 'MET' && (
         <ul data-testid="jv-public-paths">{c.satisfied_or_missing_paths.map((p, i) => <li key={i}>{`충족하려면 필요: ${p.join(' + ')}`}</li>)}</ul>)}
+      {r?.next_checks?.first && (
+        <p data-testid="jv-public-next">{`다음 확인(평균 확인 수 최소): ${r.next_checks.first} — 평균 ${r.next_checks.expected}개로 판정 확정 · 정해진 순서대로면 ${r.next_checks.fixed_order_expected}개`}</p>)}
+      {(r?.next_checks?.decisive_set ?? []).length > 0 && (
+        <p className="jv-hint" data-testid="jv-public-decisive">{`어떤 결과가 나와도 판정이 확정되는 최소 확인: ${r.next_checks.decisive_set.join(' + ')}`}</p>)}
       {Object.keys(c.evidence ?? {}).length > 0 && (
         <ul>{Object.entries(c.evidence).map(([k, v]) => <li key={k}>{`근거 ${k}: ${v}`}</li>)}</ul>)}
       {(r?.safety ?? []).length > 0 && (
@@ -204,7 +208,7 @@ export default function VerifyApp({ api = { jvVerify, jvUpdate, jvVerifyUtteranc
     <div className="jv-app">
       <header className="jv-header">
         <h1>의료진 판단 검증</h1>
-        <p className="jv-hint">연구용 개발·시연 화면 · 임상 사용 금지 · 결과는 서버 공통 판단 검증 코어(jv87)의 실제 실행 결과</p>
+        <p className="jv-hint">연구용 개발·시연 화면 · 임상 사용 금지 · 결과는 서버 판단 검증 코어의 실제 실행 결과(UMLS 지식 DB 가 없는 공개판은 공개 코어 — 아래 패널에 표시)</p>
       </header>
       <section className="jv-card" data-testid="jv-speech">
         <h2>말로 판단 입력</h2>

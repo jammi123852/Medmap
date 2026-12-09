@@ -21,6 +21,7 @@ os.environ.setdefault("MEDMAP_SUFFICIENT_BACKEND", "vector")
 
 from . import parse87 as P  # noqa: E402
 from ..vcore import mds  # noqa: E402
+from ..vcore import decisive  # noqa: E402
 
 STATE_KO = {"MET": "충족", "NOT_MET": "불충족", "UNDETERMINED": "판정 불가(정보 부족)"}
 STAGE_KO = {"SUSPECTED": "의심", "WORKING": "잠정", "CONFIRMED": "확정", "RULED_OUT": "배제"}
@@ -83,6 +84,26 @@ def leaf_status(meta, f, idx):
     return "U", f"이 데모에서 판정하지 않는 조건 종류({k})"
 
 
+ADAPTIVE_MAX_ITEMS = 8   # 화면 1초 안: 확인 항목이 이보다 많으면 적응형 정확 계산은 생략하고 정적 결정 집합만
+
+
+def next_checks(pack, st, leaves, F):
+    """88회차: 판정을 확정하는 확인 — 정적 결정 집합(어떤 결과든 확정)과 평균 확인 수 최소 적응형 첫 확인(vcore/decisive.py)."""
+    t = decisive.targets_for(pack, st)
+    stat = decisive.min_static_set([t])
+    lab = {}
+    for n, m in leaves.items():
+        it = decisive.item_of(m)
+        if it and it not in lab:
+            lab[it] = (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or it
+    out = {"decidable": stat["decidable"], "decisive_set": [lab.get(i, i) for i in stat.get("items") or []] if stat["decidable"] else [],
+           "n_unknown_items": decisive.baseline_ask_all([t])}
+    if stat["decidable"] and out["n_unknown_items"] <= ADAPTIVE_MAX_ITEMS:
+        ad = decisive.adaptive_expected([t])
+        out.update(first=lab.get(ad["first"], ad["first"]), expected=ad["expected"], fixed_order_expected=decisive.expected_fixed_order([t]))
+    return out
+
+
 def review(case, pack):
     idx = _obs_index(case["observations"])
     F = pack.get("findings") or {}
@@ -97,6 +118,8 @@ def review(case, pack):
             st[n], why[n] = leaf_status(m, F.get(n) or {}, idx)
         lg = mds.Logic(root, leaves, st)
         a = lg.analyze()
+        if which == "criteria" and a["state"] == "UNDETERMINED":
+            out["next_checks"] = next_checks(pack, st, leaves, F)
         label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or n for n in leaves}
         out[which] = {"state": a["state"], "satisfied_or_missing_paths": [[f"{label[k]}{'' if v == 'T' else ' 없음'}" for k, v in p.items()] for p in a["sat_paths"][:4]],
                       "unknown": [label[x] for x in a["unknown_leaves"]], "evidence": {label[n]: f"{st[n]} · {why[n]}" for n in leaves if st[n] != "U"},
@@ -154,6 +177,11 @@ def render(r):
             if c["state"] == "UNDETERMINED":
                 for p in c["satisfied_or_missing_paths"]:
                     L.append(f"    충족하려면 필요: {' + '.join(p)}")
+        nc = rv.get("next_checks")
+        if nc and nc.get("first"):
+            L.append(f"  다음 확인(평균 확인 수 최소): {nc['first']} — 평균 {nc['expected']}개로 확정(파일 순서대로면 {nc['fixed_order_expected']}개)")
+        if nc and nc.get("decisive_set"):
+            L.append(f"  어떤 결과든 판정 확정: {' + '.join(nc['decisive_set'])}")
         rf = rv["refuting"]
         if rf:
             L.append(f"  기각 규칙: {STATE_KO.get(rf['state'], rf['state'])} (충족 = 지침상 기각 조합, 자동 배제 아님)")
