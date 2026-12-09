@@ -10,6 +10,9 @@ import StreamingVoiceInput from '../components/StreamingVoiceInput.jsx'
 import { appApi } from './appApi.js'
 import { buildHandoff, summaryText } from './handoff.js'
 import { dayKey, dayStatus, load, recordDay, save } from './store.js'
+import { buildFollowup, dayPlan, markKey } from './care.js'
+import { dangerCues, dangerInSymptoms } from './danger.js'
+import { previsitSummary, summaryPlainText } from './summary.js'
 import '../consult/consult.css'
 import './app.css'
 
@@ -76,6 +79,17 @@ export function RecordSheet({ api, onSave, onClose, voice = true }) {
         <button type="button" className="pa-btn pa-btn--ghost" onClick={() => analyze()} disabled={pending || !text.trim()} data-testid="pa-analyze">{pending ? '확인하는 중…' : '증상 찾기'}</button>
       </div>
       {err && <p className="pa-note" role="status">{err}</p>}
+      {(() => {
+        const d = [...new Set([...dangerCues(text), ...dangerInSymptoms(items).map((s) => s.name)])]
+        return d.length > 0 && (
+          <div className="pa-danger" role="alert" data-testid="pa-danger">
+            <b>위험할 수 있는 증상이에요: {d.join(', ')}</b>
+            <p>갑자기 심해지거나, 숨이 많이 차거나, 의식이 흐려지면 진료를 기다리지 말고 바로 119 또는 응급실로 가세요. 진료 때는 꼭 먼저 말씀해 주세요.</p>
+            {d.filter((name) => !items.some((x) => x.name === name)).length > 0 && (   // 말에서 위험 증상처럼 들렸지만 증상 목록에 없으면 바로 추가할 수 있게
+              <div className="pa-row">{d.filter((name) => !items.some((x) => x.name === name)).map((name) => (
+                <button key={name} type="button" className="pa-btn pa-btn--ghost" onClick={() => add(name)} data-testid="pa-danger-add">+ {name} 기록에 넣기</button>))}</div>)}
+          </div>)
+      })()}
       <ul className="pa-items" data-testid="pa-items">
         {items.map((it) => (
           <li key={it.name} className="pa-item">
@@ -100,7 +114,33 @@ export function RecordSheet({ api, onSave, onClose, voice = true }) {
   )
 }
 
-function WeekTab({ state, selected, setSelected, onConnect }) {
+function TodayCare({ state, setState, day }) {
+  const plan = dayPlan(state.visits || [], day)
+  if (!plan.tasks.length && !plan.revisit.length && !plan.emergency.length && !plan.conditional.length) return null
+  const mark = (k, v) => setState((s) => ({ ...s, marks: { ...(s.marks || {}), [k]: s.marks?.[k] === v ? undefined : v } }))
+  return (
+    <div className="pa-care" data-testid="pa-today">
+      {plan.tasks.length > 0 && <p className="pa-sub">{day === dayKey(new Date()) ? '오늘 해야 할 일' : '이날 할 일'}</p>}
+      {plan.tasks.map((x) => {
+        const k = markKey(x.gid, day, x.slot)
+        const m = state.marks?.[k]
+        return (
+          <div key={k} className="pa-card pa-task">
+            <p><b className="pa-time num">{x.slot === 'DAY' ? '하루' : x.slot.startsWith('#') ? `${x.slot.slice(1)}번째` : x.slot}</b> {x.plain}</p>
+            <div className="pa-row">
+              <button type="button" className="pa-btn pa-btn--ghost" aria-pressed={m === 'DONE_REPORTED'} onClick={() => mark(k, 'DONE_REPORTED')}>{x.type === 'MED' ? '먹었어요' : '했어요'}</button>
+              <button type="button" className="pa-btn pa-btn--ghost" aria-pressed={m === 'NOT_DONE_REPORTED'} onClick={() => mark(k, 'NOT_DONE_REPORTED')}>{x.type === 'MED' ? '못 먹었어요' : '못 했어요'}</button>
+            </div>
+          </div>)
+      })}
+      {plan.revisit.map((r, i) => <p key={i} className="pa-card pa-revisit"><b>다음 진료{r.date ? ` ${r.date.slice(5).replace('-', '월 ')}일` : ''}</b> {r.plain}</p>)}
+      {plan.conditional.length > 0 && <div className="pa-card pa-cond"><b>이럴 때는 병원에 다시 오거나 문의하세요</b><ul>{plan.conditional.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
+      {plan.emergency.length > 0 && <div className="pa-card pa-emer"><b>이럴 때는 바로 119 또는 응급실</b><ul>{plan.emergency.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
+    </div>
+  )
+}
+
+function WeekTab({ state, setState, selected, setSelected, onConnect }) {
   const today = new Date()
   const [base, setBase] = useState(() => startOfWeek(today))
   const days = [...Array(7)].map((_, i) => addDays(base, i))
@@ -126,6 +166,7 @@ function WeekTab({ state, selected, setSelected, onConnect }) {
           <div className="pa-card pa-card--soft"><span className="pa-ico"><Icon name="kit" /></span>
             <p>병원과 연결하면 진료 전에 적은 몸 상태를 의사에게 보내고, 의사가 확인한 진료 기록을 받을 수 있어요.</p>
             <button type="button" className="pa-btn pa-btn--primary" onClick={onConnect}>병원 연결하기</button></div>)}
+        <TodayCare state={state} setState={setState} day={selected} />
         <p className="pa-sub"><span className="pa-reddot" />{isToday ? '오늘 적은 몸 상태' : '이날 적은 몸 상태'}</p>
         {list.length ? <div className="pa-chips" data-testid="pa-day-chips">{list.map((s) => <SymptomChip key={s.name} s={s} />)}</div>
           : <p className="pa-muted">아직 기록이 없어요. 아래 ‘몸 상태 기록’을 눌러 적어 보세요.</p>}
@@ -134,7 +175,54 @@ function WeekTab({ state, selected, setSelected, onConnect }) {
   )
 }
 
+function MonthCalendar({ records, month, setMonth, onPick, picked }) {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1)
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))]
+  const tone = (k) => {   // 그날 변화: 악화·새 증상(빨강) > 호전(파랑) > 기록만(회색)
+    const st = dayStatus(records, k)
+    if (!st.length) return null
+    if (st.some((s) => s.trend === 'worsening' || (s.status === 'present' && !s.trend))) return 'warn'
+    if (st.some((s) => s.trend === 'improving' || s.status === 'absent')) return 'good'
+    return 'plain'
+  }
+  return (
+    <div className="pa-card pa-month" data-testid="pa-month">
+      <div className="pa-row pa-month__head">
+        <button type="button" className="pa-arrow" aria-label="지난달" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+        <b>{month.getFullYear()}년 {month.getMonth() + 1}월</b>
+        <button type="button" className="pa-arrow" aria-label="다음 달" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+      </div>
+      <div className="pa-month__grid">
+        {WEEK.map((w) => <span key={w} className="pa-muted">{w}</span>)}
+        {cells.map((d, i) => d ? (
+          <button key={i} type="button" className="pa-mday num" aria-pressed={picked === dayKey(d)} data-tone={tone(dayKey(d)) || undefined} onClick={() => onPick(dayKey(d))}>{d.getDate()}</button>
+        ) : <span key={i} />)}
+      </div>
+      <p className="pa-muted"><span className="pa-legend" data-tone="warn" /> 새 증상·악화 <span className="pa-legend" data-tone="good" /> 호전·없어짐</p>
+    </div>
+  )
+}
+
+function SymptomCourse({ records }) {
+  const names = [...new Set(records.flatMap((r) => r.symptoms.map((s) => s.name)))]
+  const [pick, setPick] = useState(names[0] || null)
+  if (!names.length) return null
+  const pts = [...records].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)).flatMap((r) => r.symptoms.filter((s) => s.name === pick).map((s) => ({ ...s, at: r.recordedAt })))
+  return (
+    <div className="pa-card" data-testid="pa-course">
+      <h2 className="pa-h2">증상별 경과</h2>
+      <div className="pa-chips">{names.map((n) => <button key={n} type="button" className="pa-chip pa-chip--add" aria-pressed={n === pick} onClick={() => setPick(n)}>{n}</button>)}</div>
+      <ol className="pa-course">{pts.map((s, i) => (
+        <li key={i}><span className="num pa-muted">{new Date(s.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</span> <SymptomChip s={s} /></li>))}</ol>
+      {pts.length > 1 && <p className="pa-muted">{`처음 → 지금: ${stateOf(pts[0]).ko} → ${stateOf(pts[pts.length - 1]).ko}`}</p>}
+    </div>
+  )
+}
+
 function RecordsTab({ state }) {
+  const [month, setMonth] = useState(() => new Date())
+  const [picked, setPicked] = useState(null)
   const groups = useMemo(() => {
     const m = new Map()
     for (const r of [...state.records].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))) {
@@ -146,8 +234,10 @@ function RecordsTab({ state }) {
     <section className="pa-page" aria-label="내 기록">
       <h1>내 기록</h1>
       <p className="pa-muted">이 휴대폰(브라우저)에만 저장돼요. 병원에는 ‘진료’ 탭에서 보낼 때만 전달됩니다.</p>
+      <MonthCalendar records={state.records} month={month} setMonth={setMonth} picked={picked} onPick={(k) => setPicked(picked === k ? null : k)} />
+      <SymptomCourse records={state.records} />
       {!groups.length && <p className="pa-card">아직 기록이 없어요.</p>}
-      {groups.map(([k, rs]) => (
+      {groups.filter(([k]) => !picked || k === picked).map(([k, rs]) => (
         <div key={k} className="pa-card">
           <h2 className="pa-h2">{fmtDay(new Date(`${k}T00:00:00`))}</h2>
           {rs.map((r) => (
@@ -175,6 +265,7 @@ function CareTab({ state, setState, api }) {
     if (!token) return
     try {
       const r = await api.records(token); setVisits(r.records || [])
+      setState((s) => (JSON.stringify(s.visits || []) === JSON.stringify(r.records || []) ? s : { ...s, visits: r.records || [] }))   // 오늘 할 일(이번 주 탭)에 씀
       const ib = await api.inbox(token, after.current)
       const got = (ib.messages || []).filter((m) => m.kind === 'TEST_EXPLAIN')
       for (const m of ib.messages || []) after.current = Math.max(after.current, m.id)
@@ -207,6 +298,18 @@ function CareTab({ state, setState, api }) {
       setMsg(r.status === 'DUPLICATE' ? '이미 보낸 기록이에요.' : `진료 전 기록 ${state.records.length}개를 병원에 보냈어요.`)
     } catch (e) { setMsg(`보내지 못했어요(${e?.code || '네트워크'}). 다시 눌러 주세요.`) } finally { setBusy(false) }
   }
+  const sendFollowup = async () => {
+    setBusy(true); setMsg(null)
+    try {
+      const vs = state.visits || []
+      const lastVisit = vs.map((v) => v.date).sort().pop()
+      const to = dayKey(new Date())
+      const from = lastVisit && lastVisit <= to ? lastVisit : to
+      const bundle = buildFollowup({ patientId: state.link.patient_id, visits: vs, records: state.records, marks: state.marks || {}, from, to })
+      await api.sendFollowup(token, { message_id: globalThis.crypto.randomUUID(), bundle })
+      setMsg(`치료 기간 기록(${from} ~ ${to}, 몸 상태 ${bundle.records_count}개 · 관리 지침 ${bundle.adherence.length}개)을 병원에 보냈어요.`)
+    } catch (e) { setMsg(`보내지 못했어요(${e?.code || '네트워크'}).`) } finally { setBusy(false) }
+  }
   const unlink = async () => {
     try { await api.unlink(token) } catch { /* 이미 끊김 */ }
     setState((s) => ({ ...s, link: null })); setVisits([]); setTests([]); setMsg('연결을 끊었어요.')
@@ -236,6 +339,9 @@ function CareTab({ state, setState, api }) {
         </div>
       )}
       {msg && <p className="pa-msg" role="status" data-testid="pa-msg">{msg}</p>}
+      {state.records.length > 0 && <PrevisitCard state={state} />}
+      {token && visits.length > 0 && (
+        <button type="button" className="pa-btn pa-btn--ghost pa-btn--block" onClick={sendFollowup} disabled={busy} data-testid="pa-followup">치료 기간 기록 병원에 보내기</button>)}
       {tests.map((m) => (
         <div key={m.id} className="pa-card">
           <PatientShareCard testKey={m.payload?.test} decided={decided[m.id]?.d} decideSend={decided[m.id]?.st}
@@ -255,6 +361,47 @@ function CareTab({ state, setState, api }) {
   )
 }
 
+function PrevisitCard({ state }) {
+  const sum = previsitSummary(state.records, state.profile)
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const row = (s) => (
+    <li key={s.name} data-danger={s.danger || undefined}><b>{s.name}</b> <SymptomChip s={s} />{s.since && <span className="pa-muted num"> · {new Date(s.since).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}부터</span>}</li>)
+  return (
+    <div className="pa-card pa-sum" data-testid="pa-summary">
+      <h2 className="pa-h2">진료 전 요약</h2>
+      <p className="pa-muted">의사에게 먼저 보여 줄 내용이에요(위험 → 악화 → 새로 생김 순). 진단이 아니라 내가 기록한 내용입니다.</p>
+      <ol className="pa-sum__list">{sum.top.map(row)}{open && sum.more.map(row)}</ol>
+      {sum.more.length > 0 && <button type="button" className="pa-btn pa-btn--ghost" onClick={() => setOpen(!open)}>{open ? '접기' : `나머지 증상 ${sum.more.length}개 더 보기`}</button>}
+      {sum.uncertainDanger.length > 0 && <p className="pa-danger-soft">확인이 필요한 위험 신호: {sum.uncertainDanger.map((s) => s.name).join(', ')} — 진료 때 꼭 말씀해 주세요.</p>}
+      {(sum.allergies.length + sum.medications.length + sum.history.length) > 0 && (
+        <ul className="pa-mah">
+          {sum.allergies.length > 0 && <li data-kind="allergy"><b>알레르기</b> {sum.allergies.join(', ')}</li>}
+          {sum.medications.length > 0 && <li data-kind="med"><b>복용약</b> {sum.medications.join(', ')}</li>}
+          {sum.history.length > 0 && <li data-kind="hx"><b>과거력</b> {sum.history.join(', ')}</li>}
+        </ul>)}
+      {sum.absent.length > 0 && <p className="pa-muted">없다고 한 증상: {sum.absent.map((s) => s.name).join(', ')}</p>}
+      <div className="pa-row">
+        <button type="button" className="pa-btn pa-btn--ghost" onClick={async () => { try { await navigator.clipboard.writeText(summaryPlainText(sum, state.profile)); setCopied(true) } catch { setCopied(false) } }}>{copied ? '복사했어요' : '복사'}</button>
+        <button type="button" className="pa-btn pa-btn--ghost" onClick={() => window.print()}>인쇄·PDF 저장</button>
+      </div>
+    </div>
+  )
+}
+
+function ListField({ label, values, onChange, placeholder }) {
+  const [v, setV] = useState('')
+  const add = () => { const x = v.trim(); if (x && !values.includes(x)) onChange([...values, x]); setV('') }
+  return (
+    <div className="pa-field">
+      <span>{label}</span>
+      <div className="pa-chips">{values.map((x) => <span key={x} className="pa-chip">{x} <button type="button" className="pa-x" aria-label={`${x} 빼기`} onClick={() => onChange(values.filter((y) => y !== x))}>×</button></span>)}</div>
+      <div className="pa-row"><input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} placeholder={placeholder} aria-label={label} />
+        <button type="button" className="pa-btn pa-btn--ghost" onClick={add}>추가</button></div>
+    </div>
+  )
+}
+
 function MoreTab({ state, setState }) {
   const p = state.profile
   return (
@@ -264,6 +411,12 @@ function MoreTab({ state, setState }) {
         <label className="pa-field"><span>나이</span><input type="number" min="0" max="120" value={p.age ?? ''} onChange={(e) => setState((s) => ({ ...s, profile: { ...s.profile, age: e.target.value === '' ? null : Number(e.target.value) } }))} /></label>
         <div className="pa-seg" role="group" aria-label="성별">{[['male', '남성'], ['female', '여성']].map(([k, ko]) => (
           <button key={k} type="button" aria-pressed={p.sex === k} onClick={() => setState((s) => ({ ...s, profile: { ...s.profile, sex: k } }))}>{ko}</button>))}</div>
+      </div>
+      <h1 className="pa-mt">약 · 알레르기 · 과거력</h1>
+      <div className="pa-card">
+        {[['medications', '복용 중인 약', '예: 아스피린 100mg 하루 1번'], ['allergies', '알레르기', '예: 페니실린'], ['history', '과거에 앓은 병·수술', '예: 고혈압, 3년 전 무릎 수술']].map(([k, label, ph]) => (
+          <ListField key={k} label={label} placeholder={ph} values={p[k] || []} onChange={(xs) => setState((s) => ({ ...s, profile: { ...s.profile, [k]: xs } }))} />))}
+        <p className="pa-muted">진료 전 기록을 보낼 때 함께 갑니다.</p>
       </div>
       <h1 className="pa-mt">이 앱에 대해</h1>
       <div className="pa-card pa-muted">
@@ -285,7 +438,7 @@ export default function PatientApp({ api = appApi, storage = globalThis.localSto
   return (
     <div className="pa">
       <main className="pa-main">
-        {tab === 'week' && <WeekTab state={state} selected={selected} setSelected={setSelected} onConnect={() => setTab('care')} />}
+        {tab === 'week' && <WeekTab state={state} setState={setState} selected={selected} setSelected={setSelected} onConnect={() => setTab('care')} />}
         {tab === 'list' && <RecordsTab state={state} />}
         {tab === 'care' && <CareTab state={state} setState={setState} api={api} />}
         {tab === 'more' && <MoreTab state={state} setState={setState} />}

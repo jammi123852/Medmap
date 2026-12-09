@@ -83,3 +83,34 @@
 .pa .pm { margin: 8px -4px 0; }
 .pa details > summary { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .pa-btn, .pa-day, .pa-seg button { transition: background-color 0.15s, color 0.15s, transform 0.1s; } .pa-btn:active { transform: scale(0.98); } }
+
+/* 88회차: 위험 안내 · 오늘 할 일 · 달 달력 · 진료 전 요약 */
+.pa-danger { background: #fdecec; border: 1px solid #f0b4b7; color: #8a1c22; border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.pa-danger p { margin: 6px 0 0; font-size: 14px; }
+.pa-danger-soft { background: #fff6e8; border: 1px solid #f3d6a8; color: #7a4a06; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.pa-care { display: grid; gap: 8px; margin: 14px 0 6px; }
+.pa-task p { margin: 0 0 4px; }
+.pa-time { color: var(--pa-blue); margin-right: 6px; }
+.pa-task .pa-btn[aria-pressed='true'] { background: var(--pa-blue); color: #fff; border-color: var(--pa-blue); }
+.pa-revisit { background: var(--pa-blue-soft); border-color: #c9d1f5; }
+.pa-cond { background: #fff6e8; border-color: #f3d6a8; }
+.pa-emer { background: #fdecec; border-color: #f0b4b7; }
+.pa-cond ul, .pa-emer ul { margin: 6px 0 0; padding-left: 18px; }
+.pa-month__head { justify-content: space-between; }
+.pa-month__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin: 6px 0; }
+.pa-mday { border: 0; background: none; border-radius: 10px; padding: 8px 0; font-weight: 700; cursor: pointer; position: relative; color: var(--pa-ink); }
+.pa-mday[aria-pressed='true'] { background: var(--pa-dark); color: #fff; }
+.pa-mday[data-tone]::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; transform: translateX(-50%); background: #9ca3af; }
+.pa-mday[data-tone='warn']::after, .pa-legend[data-tone='warn'] { background: var(--pa-red); }
+.pa-mday[data-tone='good']::after, .pa-legend[data-tone='good'] { background: var(--pa-blue); }
+.pa-legend { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 4px 0 8px; }
+.pa-course { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.pa-chip[aria-pressed='true'] { background: var(--pa-blue); color: #fff; border-color: var(--pa-blue); }
+.pa-sum__list { padding-left: 20px; display: grid; gap: 8px; }
+.pa-sum__list li[data-danger] b { color: var(--pa-red); }
+.pa-mah { list-style: none; padding: 0; display: grid; gap: 6px; margin: 10px 0; }
+.pa-mah li { border-left: 4px solid #9ca3af; padding: 4px 10px; background: var(--pa-bg); border-radius: 6px; }
+.pa-mah li[data-kind='allergy'] { border-color: var(--pa-red); }
+.pa-mah li[data-kind='med'] { border-color: var(--pa-blue); }
+.pa-field input { flex: 1; }
+@media print { .pa-tabs, .pa-fab, .pa-btn { display: none !important; } .pa { max-width: none; background: #fff; } }

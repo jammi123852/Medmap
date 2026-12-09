@@ -77,7 +77,15 @@ export function profileOf(p) {
 
 export async function buildHandoff({ profile, records, now = new Date(), id = globalThis.crypto.randomUUID() }) {
   if (!records.length) throw new Error('NO_RECORDS')
-  const mm = [...records].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)).map(toMm2Record)
+  const sorted = [...records].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt))
+  // 88회차: '더 보기'에서 적은 약·알레르기·과거력은 가장 최근 기록에 붙인다(기록에 이미 있으면 합침, 중복 제거).
+  const lists = { medications: profile?.medications || [], allergies: profile?.allergies || [], medical_history: profile?.history || [] }
+  if (lists.medications.length + lists.allergies.length + lists.medical_history.length) {
+    const last = sorted[sorted.length - 1]
+    const merge = (a, b) => [...new Set([...(a || []), ...b])]
+    sorted[sorted.length - 1] = { ...last, medications: merge(last.medications, lists.medications), allergies: merge(last.allergies, lists.allergies), medical_history: merge(last.medical_history, lists.medical_history) }
+  }
+  const mm = sorted.map(toMm2Record)
   const times = mm.map((r) => r.recordedAt).sort()
   const handoff = {
     format: HANDOFF_FORMAT,

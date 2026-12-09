@@ -8,7 +8,7 @@ import LinkPanel from './LinkPanel.jsx'
 import { withAppPrevisit } from './previsitImport.js'
 import { NextSteps, testKeys } from './Actions.jsx'
 import { BestQuestion, DxBoard, KnownConditions } from './DecisionPanel.jsx'
-import { PatientBand, PatientReports, PinnedList, PrevCompare, RiskSignals, TestsPanel, TreatmentLog, visitStatus, Vitals } from './Clinical.jsx'
+import { AdherenceServer, PatientBand, PatientReports, PinnedList, PrevCompare, RiskSignals, TestsPanel, TreatmentLog, visitStatus, Vitals } from './Clinical.jsx'
 import Messenger from './Messenger.jsx'
 import PatientMedMapFrame from './PatientMedMap.jsx'
 import { PatientChart, PatientList } from './PatientSelect.jsx'
@@ -88,6 +88,7 @@ function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup,
           {followup && (
             <Block id="b-treat" title="치료 기간 기록(환자 앱)" aside={<span className="muted">환자 자기보고 · {new Date(followup.received_at).toLocaleString('ko-KR')} 받음</span>}>
               <TreatmentLog bundle={followup.bundle} />
+              <AdherenceServer patientId={patient.id} from={followup.bundle?.from} to={followup.bundle?.to} api={linkApi} />
             </Block>
           )}
           <Block id="b-course" title="증상 경과" aside={<span className="muted">환자 앱 기록 + 오늘 대화</span>}>

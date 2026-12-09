@@ -1,5 +1,6 @@
 // 의사 화면 부품: 상단 환자 띠 · 가운데 임상 정보(주호소·활력징후·지난 방문 비교·검사 상태·기록 연결 발화) · 위험 신호.
 // 표시만 한다. 활력징후 범위 밖 표시는 일반 성인 참고 범위 비교일 뿐 판정이 아니며 엔진 입력에도 넣지 않는다.
+import { useEffect, useState } from 'react'
 import { TESTS } from './catalog.js'
 import { RESULT_TONE_KO, TEST_STATUS_KO, testStatuses } from './record.js'
 import { mmss } from './Transcript.jsx'
@@ -239,5 +240,36 @@ export function TreatmentLog({ bundle }) {
         </ul>
       )}
     </div>
+  )
+}
+
+// 88회차: 서버 일정 대조 복약·생활 체크(/v1/integration/link/{pid}/adherence) — 의사가 승인한 지침 일정(예정 횟수)과 환자 표시를 서버가 맞춘 값.
+// 환자 앱 묶음의 자기 계산과 따로 보여 준다(지침이 바뀌거나 끝난 칸은 '변경·종료'). 환자 표시는 자기보고이며 실제 복약 확인이 아니다.
+export function AdherenceServer({ patientId, from, to, api }) {
+  const [res, setRes] = useState(null)
+  const [err, setErr] = useState(null)
+  useEffect(() => {
+    if (!patientId || !from || !to || !api?.adherence) return
+    let live = true
+    api.adherence(patientId, from.slice(0, 10), to.slice(0, 10)).then((r) => live && setRes(r)).catch((e) => live && setErr(e?.code || 'LOAD_FAILED'))
+    return () => { live = false }
+  }, [patientId, from, to, api])
+  if (err) return <p className="muted">서버 일정 대조를 불러오지 못했습니다({err}).</p>
+  if (!res) return null
+  const by = new Map()
+  for (const d of res.days || []) {
+    const x = by.get(d.guideline_id) || { plain: d.plain, state: d.guideline_state, planned: 0, done: 0, notDone: 0, unchecked: 0, changed: 0 }
+    x.planned += d.planned; x.done += d.done_reported; x.notDone += d.not_done_reported; x.unchecked += d.unchecked; x.changed += d.changed
+    by.set(d.guideline_id, x)
+  }
+  if (!by.size) return <p className="muted" data-testid="adh-server-empty">이 기간에 서버 일정이 있는 관리 지침이 없습니다.</p>
+  return (
+    <table className="tl-sym" data-testid="adh-server">
+      <caption className="muted">서버 일정 대조(의사 승인 지침 기준) · {res.note}</caption>
+      <thead><tr><th>지침</th><th>예정</th><th>했다고 표시</th><th>안 했다고 표시</th><th>표시 없음</th><th>변경·종료</th></tr></thead>
+      <tbody>{[...by.entries()].map(([gid, x]) => (
+        <tr key={gid}><th scope="row">{x.plain}{x.state === 'ENDED_BY_DOCTOR' ? ' (종료)' : ''}</th><td className="num">{x.planned}</td><td className="num">{x.done}</td><td className="num">{x.notDone}</td><td className="num">{x.unchecked}</td><td className="num">{x.changed}</td></tr>))}
+      </tbody>
+    </table>
   )
 }

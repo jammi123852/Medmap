@@ -71,3 +71,21 @@ describe('환자 앱 웹판(#/app)', () => {
     expect(body.summary_text).toContain('기침: 있음(심해짐)')
   })
 })
+
+describe('환자 앱 관리 기능(88회차)', () => {
+  it('위험 증상 안내 + 바로 증상에 넣기', async () => {
+    const a = { extract: vi.fn(async () => ({ candidates: [] })) }
+    render(<PatientApp api={a} storage={memStorage()} voice={false} />)
+    fireEvent.click(screen.getByTestId('pa-fab'))
+    fireEvent.change(screen.getByTestId('pa-text'), { target: { value: '가슴이 조이는 것처럼 아파요' } })
+    expect(screen.getByTestId('pa-danger').textContent).toContain('흉통')
+    fireEvent.click(screen.getByTestId('pa-danger-add'))
+    expect(screen.getByTestId('pa-items').textContent).toContain('흉통')
+  })
+  it('부정이 붙으면 위험 안내를 띄우지 않는다', () => {
+    render(<PatientApp api={{ extract: vi.fn() }} storage={memStorage()} voice={false} />)
+    fireEvent.click(screen.getByTestId('pa-fab'))
+    fireEvent.change(screen.getByTestId('pa-text'), { target: { value: '가슴은 안 아파요' } })
+    expect(screen.queryByTestId('pa-danger')).toBeNull()
+  })
+})

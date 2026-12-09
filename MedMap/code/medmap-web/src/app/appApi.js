@@ -16,5 +16,6 @@ export const appApi = {
   unlink: (token) => postT(token, `${P}/unlink`, {}),
   // 의사가 보낸 검사 설명에 대한 응답(결정·평소 증상 체크). 같은 환자·같은 방문 메시지에만(서버 규칙).
   reply: (token, body) => postT(token, `${P}/reply`, { message_id: globalThis.crypto.randomUUID(), ...body }),
+  sendFollowup: (token, body) => postT(token, `${P}/followup`, body),
   extract: (text) => post('/v1/intake/extract', { text }),
 }
