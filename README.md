@@ -65,6 +65,8 @@ bash MedMap/code/scripts/run_full_demo.sh   # → http://127.0.0.1:8790/#/consul
 | 일반화(하드코딩 없음) | 규칙이 코드에 | 질환 = 출처 붙은 YAML. 증상 파생 규칙도 YAML(`derived_documentation.yaml`) — 질환 추가에 코드 수정 없음, 연결 검사 시험 포함 | [`derived_documentation.yaml`](demo/medmap_demo/knowledge/derived_documentation.yaml) |
 | 진료 중 입력 | 서식 입력·EHR 연동 | 의사 발화 → 로컬 음성 인식(LocalAgreement-2·한국어 환각 가드·발화 끝 판정) → 판단·검사값·부정·시점 해석 | [`speech/parse87.py`](demo/medmap_demo/speech/parse87.py) · [`stt_stream.py`](MedMap/code/medmap/stt_stream.py) · [`stt_turn.py`](MedMap/code/medmap/stt_turn.py) |
 | 환자 말 → 증상 | — | 한국어 자유문장 → 증상 항목(규칙 사전·결정적, 부정은 좁은 범위만) | [`intake/mapper.py`](MedMap/code/medmap/intake/mapper.py) |
+| 점수 규칙 연결(88회차) | 점수를 의사가 따로 계산·입력 | 2단계 Wells 를 **점수형 파생 규칙**(YAML)으로 — 항목 참·거짓·모름 → 점수 범위 → 구간이 확정될 때만 PE-likely/unlikely. 예: 맥박·수술·DVT 병력 + D-dimer 음성 배제 발화에서 ESC 안전 경고가 새로 나옴 | [`derived_documentation.yaml`](demo/medmap_demo/knowledge/derived_documentation.yaml) · [`parse87.py`](demo/medmap_demo/speech/parse87.py) |
+| 판독문 → 진단 기준(88회차) | 판독문을 사람이 읽어 입력 | 영문 CT 판독문 → 급성 PE 문장 분류(EXP-02 v3b, Ext-PE TEST F1 0.875) → CTPA 범주 제안 → 의사 확인 후 진단 검토 | [`api_report.py`](MedMap/code/integration/medmap_integration/api_report.py) · [`pe_rules_v3.py`](MedMap/research/exp/exp02_mimic_graph/pe_rules_v3.py) |
 | 시점 안전 | 기록 시점 약함 | 결과 확인 시각 이후 정보는 판단에 쓰지 않음 | [`lab_results.py`](MedMap/code/integration/medmap_integration/lab_results.py) |
 | 진료 전·중·후 연결 | 진료실 안 | 환자 앱 기록 → 1회용 코드 연결 → 진료 전 기록(서버가 형식·SHA-256 재검사) → 진료 중 검토 → 의사 승인 기록을 환자 앱으로 | [`src/app/`](MedMap/code/medmap-web/src/app/) · [`api_link.py`](MedMap/code/integration/medmap_integration/api_link.py) |
 
@@ -219,13 +221,19 @@ flowchart LR
 |---|---|---|
 | ![환자 앱 홈](docs/screens/app_home.png) | ![몸 상태 기록](docs/screens/app_record.png) | ![진료](docs/screens/app_care.png) |
 
+| 오늘 할 일(의사 승인 지침 → 약 체크) | 의사 재진: 치료 기간 기록 + 서버 일정 대조 |
+|---|---|
+| ![오늘 할 일](docs/screens/app_today.png) | ![재진](docs/screens/consult_followup.png) |
+
+환자 앱 기능: 몸 상태 기록(말·글 → 증상 → 상태 확인) · **위험할 수 있는 증상 안내**(흉통·객혈·실신·마비·말 어눌함·경련 등, 부정 제외) · **진료 전 요약**(위험→악화→새로 생김 순, 약·알레르기·과거력, 복사·인쇄) · **달 달력·증상별 경과** · 병원 연결 · 진료 전 기록 보내기 · 검사 설명 응답 · 진료 기록 받기 · **오늘 할 일(약 먹었어요/못 먹었어요)·다음 진료·응급 안내** · **치료 기간 기록 보내기**.
+
 **의사 화면**
 
 | 상담(진료 대화 → 진단 검토, 환자 앱 기록 도착) | 판단 검증(발화 → 진단 기준 → 판정을 확정하는 다음 확인) |
 |---|---|
 | ![상담](docs/screens/consult.png) | ![판단 검증](docs/screens/verify.png) |
 
-**데모 흐름**: ① 환자 앱에서 몸 상태 기록 → ② 의사 상담 화면 '연결 코드 만들기' → 환자 앱에 코드 입력 → '진료 전 기록 보내기' → ③ 의사 화면에 기록 도착, '이 기록으로 진료 준비' → ④ 진료 대화가 진행되며 진단 기준 검토·검사 제안 → ⑤ 검사 설명을 환자 앱으로 → 환자가 응답 → ⑥ 진료 마무리, 의사 승인 기록이 환자 앱 '내가 받은 진료 기록'으로.
+**데모 흐름**: ① 환자 앱에서 몸 상태 기록 → ② 의사 상담 화면 '연결 코드 만들기' → 환자 앱에 코드 입력 → '진료 전 기록 보내기' → ③ 의사 화면에 기록 도착, '이 기록으로 진료 준비' → ④ 진료 대화가 진행되며 진단 기준 검토·검사 제안 → ⑤ 검사 설명을 환자 앱으로 → 환자가 응답 → ⑥ 진료 마무리, 의사 승인 기록(관리 지침 포함)이 환자 앱으로 → ⑦ 환자 앱 '오늘 할 일'에서 약 체크 → '치료 기간 기록 보내기' → ⑧ 재진 때 의사 화면에 증상 경과·복약 체크·서버 일정 대조.
 
 <details><summary>2주차 화면(초기 버전)</summary>
 

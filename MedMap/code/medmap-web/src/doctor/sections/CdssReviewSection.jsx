@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cdssReview, cdssSupport } from '../../api/integrationClient.js'
+import { cdssReview, cdssSupport, ctpaReport } from '../../api/integrationClient.js'
 
 // BASE-08 연구용 기본 CDSS 진단 검토(TRACK A 엔진, /v1/integration/cdss/review). 기존 49질환 감별 후보와 별개.
 // BASE-09: 지원 질환·관찰 입력 어휘는 서버(/support)의 질병 지식 묶음에서 받는다. 검사 결과 확인 시각을 따로 입력(없으면 서버가 사용하지 않음 — 채취 시각으로 대체 안 함).
@@ -201,6 +201,33 @@ function ReviewCard({ r, obsLabel, dzLabel }) {
   )
 }
 
+const CAT_KO = { EXPLICIT_POSITIVE: '급성 PE 있음', EXPLICIT_NEGATIVE: 'PE 없음', PERSISTENT_POSITIVE: '이전과 같은 혈전(지속)', CHRONIC_POSITIVE: '만성 혈전' }
+
+// 88회차: CT 판독문 붙여넣기 → EXP-02 v3b 문장 분류 + CTPA 범주 제안. 의사가 '관찰에 추가'를 눌러야 검토에 들어간다.
+function CtpaFromReport({ onAdd, api = ctpaReport }) {
+  const [text, setText] = useState('')
+  const [res, setRes] = useState(null)
+  const [err, setErr] = useState(null)
+  const go = async () => { setErr(null); try { setRes(await api(text)) } catch (e) { setErr(e?.code || 'FAILED') } }
+  return (
+    <details className="cdss-lab" data-testid="cdss-ctpa">
+      <summary>CT 판독문으로 채우기(영문, 연구용 제안)</summary>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="CT 판독문" placeholder="예: Acute segmental pulmonary embolism in the right lower lobe." data-testid="cdss-ctpa-text" />
+      <button type="button" className="button" onClick={go} disabled={!text.trim()} data-testid="cdss-ctpa-run">판독문 읽기</button>
+      {err && <p role="alert">판독문을 읽지 못했습니다({err}).</p>}
+      {res && (
+        <div data-testid="cdss-ctpa-result">
+          <ul>{res.sentences.map((s, i) => <li key={i}><b>{s.categories.map((c) => CAT_KO[c] ?? c).join(', ')}</b> — {s.sentence}</li>)}</ul>
+          {res.proposed ? (
+            <p>제안: CTPA 결과 = <b>{res.proposed.value}</b> <span className="hint">({res.proposed.basis})</span>{' '}
+              <button type="button" className="button" onClick={() => onAdd(res.proposed)} data-testid="cdss-ctpa-add">관찰에 추가</button></p>
+          ) : <p className="hint">범주를 제안하지 않습니다({res.acute_pe == null ? '급성 여부 판단 불가 — 만성·지속만 또는 언급 없음' : '혈전 위치가 없어 범주를 고를 수 없음'}). 위에서 직접 고르세요.</p>}
+          <p className="hint">{res.engine} · {res.note}</p>
+        </div>)}
+    </details>
+  )
+}
+
 export default function CdssReviewSection({ session, demographics, api }) {
   const call = api?.cdssReview ?? cdssReview
   const getSupport = api ? api.cdssSupport : cdssSupport
@@ -334,6 +361,7 @@ export default function CdssReviewSection({ session, demographics, api }) {
             {obsRow?.value_type === 'NUMBER' && <input value={obsDraft.value} onChange={(e) => setObsDraft({ ...obsDraft, value: e.target.value })} placeholder="값" aria-label="관찰 값" data-testid="cdss-obs-value" />}
             <input type="datetime-local" value={obsDraft.at} onChange={(e) => setObsDraft({ ...obsDraft, at: e.target.value })} aria-label="기록 시각" data-testid="cdss-obs-time" />
             <button type="button" className="button" onClick={addObs} data-testid="cdss-obs-add">관찰 추가</button>
+            <CtpaFromReport onAdd={(p) => setObs([...obs, { code: p.code, status: 'PRESENT', value: p.value, at: toUtc(asOf), _local: asOf }])} />   {/* 판독문 결과는 판단 시점에 확인된 것으로(시점 이후 정보는 엔진이 쓰지 않음) */}
             <ul data-testid="cdss-obs-list">{obs.map((o, i) => <li key={i}>{`${obsLabel[o.code] ?? o.code}${o.value != null ? ` ${o.value}` : ''}${o.status === 'ABSENT' ? ' 없음' : ''} · ${o._local.replace('T', ' ')}`}</li>)}</ul>
           </fieldset>
         )}

@@ -14,6 +14,7 @@ from .api_visits import router as visits_router
 from .api_relay import router as relay_router
 from .api_link import router as link_router
 from .api_jv85 import router as jv85_router
+from .api_report import router as report_router
 
 if not any(getattr(r, "path", "").startswith("/v1/integration/") for r in app.router.routes):
     app.include_router(router)
@@ -22,6 +23,7 @@ if not any(getattr(r, "path", "").startswith("/v1/integration/") for r in app.ro
     app.include_router(relay_router)         # 의사 화면 ↔ 환자 앱 메시지 중계(시연, 서버 메모리)
     app.include_router(link_router)          # 실제 환자 앱(친구 앱) 연결: 코드 짝짓기·토큰·진료 전 자료·치료 기간 기록
     app.include_router(jv85_router)          # 85회차 의료진 판단 검증(플래그 MEDMAP_RESEARCH_JV=1, 공통 코어 jv85 호출)
+    app.include_router(report_router)        # 88회차 CT 판독문 → 급성 PE·CTPA 범주 제안(EXP-02 v3b)
     # 친구 환자 앱(다른 주소에서 뜸)이 부를 수 있게 허용 주소만 CORS 허용. 기본 = 로컬 개발 주소·Capacitor 앱.
     import os as _os
     from fastapi.middleware.cors import CORSMiddleware

@@ -69,3 +69,8 @@ export function jvHistory(sessionId) {
 export function jvVerifyUtterance(body) {
   return post('/v1/integration/jv/verify_utterance', body)
 }
+
+// 88회차: CT 판독문(영문) → 급성 PE·CTPA 범주 제안(EXP-02 v3b). 원문은 서버에 저장하지 않는다. 결과는 의사가 확인해 관찰에 추가.
+export function ctpaReport(text) {
+  return post('/v1/integration/report/ctpa', { text })
+}
