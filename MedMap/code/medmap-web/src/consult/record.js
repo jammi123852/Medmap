@@ -3,6 +3,7 @@
 // MedMap 엔진 판정·확률은 넣지 않는다(환자에게 진단처럼 보이지 않게). 질환명은 의사가 말한 단계(의심/확정)를 그대로 따른다.
 import { CARE_AFTER, DISEASE_PATIENT, TESTS } from './catalog.js'
 import { isoAt } from './engine.js'
+import { buildHealthMap } from './healthMap.js'
 
 export const RECORD_SCHEMA = 'medmap-patient-visit-record/v1'
 export const DOCTOR_SCHEMA = 'medmap-doctor-visit-note/v1'
@@ -111,6 +112,13 @@ export function buildPatientRecord(state, input, visit) {
   const ruledOut = stmts.filter((s) => s.certainty === 'RULED_OUT').map((s) => ({ name: s.label, plain: PLAIN_DISEASE[s.label] || null, stage: STAGE_KO.RULED_OUT }))
   const care = Object.entries(input.care || {}).filter(([d, on]) => on && confirmedNames.has(d) && CARE_AFTER[d]).map(([d]) => ({ disease: d, ...CARE_AFTER[d] }))
   const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean)
+  const plan = carePlanOf(input.carePlan)
+  // 89회차: 내 건강 지도(증상·검사 → 확정 진단 → 승인된 지침, 지식상 관련만 — 원인 아님). 확정 진단이 있을 때만.
+  const healthMap = confirmed.length ? buildHealthMap({
+    findings: [...state.findings.values()],
+    tests: tests.map((t) => ({ key: t.key, title: t.plainTitle || t.label, result: t.result ? (TESTS[t.key]?.resultPlain?.[t.result.value] || null) : null })),
+    confirmed, guidelines: plan?.guidelines || [],
+  }) : null
   return {
     schema: RECORD_SCHEMA,
     patient: { id: p.id, name: p.name },
@@ -128,7 +136,8 @@ export function buildPatientRecord(state, input, visit) {
     next_visit: input.nextDate ? { date: input.nextDate, date_ko: md(input.nextDate), reason: (input.nextReason || '').trim() || null } : null,
     // V8: 질환 상태(확인 대기는 환자에게 보이지 않음), 구조화 관리 지침(의사가 승인한 것만), 지난 지침 종료 기록
     conditions: (input.conditions || []).filter((c) => c.status !== 'PENDING').map((c) => ({ name: c.label, status: c.status, status_ko: COND_PLAIN[c.status] || c.status })),
-    care_plan: carePlanOf(input.carePlan),
+    care_plan: plan,
+    health_map: healthMap,
     guideline_changes: (input.guidelineChanges || []).map((x) => ({ id: x.id, action: x.action, at: x.at, reason: x.reason || null })),
   }
 }

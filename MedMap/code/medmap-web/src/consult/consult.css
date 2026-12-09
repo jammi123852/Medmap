@@ -831,3 +831,13 @@ body:has(.consult) { background: #F2F4F5; }
 .ex89-explore button[aria-pressed='true'] { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
 .ex89-rel { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .ex89-rel th, .ex89-rel td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--c-rule); }
+
+/* 89회차 내 건강 지도(환자 휴대폰 화면 — 위에서 아래로) */
+.hm-row { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--c-rule, #D5DCE0); }
+.hm-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hm-h { font-size: 13px; color: var(--c-ink-3, #5F6E77); }
+.hm-node { border: 1px solid var(--c-rule, #D5DCE0); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; overflow-wrap: anywhere; }
+.hm-node span { color: var(--c-ink-2, #3B4850); font-size: 14px; }
+.hm-node--dx { border-color: var(--c-ink, #101619); border-width: 2px; }
+.hm-node--empty { color: var(--c-ink-3, #5F6E77); border-style: dashed; font-size: 14px; }
+.hm-arrow { text-align: center; color: var(--c-ink-3, #5F6E77); font-size: 18px; line-height: 1; }

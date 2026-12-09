@@ -71,6 +71,31 @@ export function PatientRecordView({ record, compact = false }) {
         </section>
       )}
 
+      {r.health_map && r.health_map.diseases.length > 0 && (
+        <section className="hm" data-testid="health-map">
+          <h3>내 건강 지도</h3>
+          <p className="pr-lead">{r.health_map.note}</p>
+          {r.health_map.diseases.map((d) => (
+            <div key={d.name} className="hm-row">
+              <div className="hm-col">
+                <span className="hm-h">내 증상·검사</span>
+                {d.symptoms.map((x) => <div key={x.name} className="hm-node"><b>{x.name}</b><span>{x.link_ko}</span></div>)}
+                {d.tests.map((x) => <div key={x.title} className="hm-node"><b>{x.title}</b><span>{x.result}</span></div>)}
+                {!d.symptoms.length && !d.tests.length && <div className="hm-node hm-node--empty">지식상 연결된 증상·검사 결과가 없어요</div>}
+              </div>
+              <div className="hm-arrow" aria-hidden="true">↓</div>
+              <div className="hm-col"><span className="hm-h">의사가 확인한 병</span><div className="hm-node hm-node--dx"><b>{d.name}</b>{d.plain && <span>{d.plain}</span>}</div></div>
+              <div className="hm-arrow" aria-hidden="true">↓</div>
+              <div className="hm-col">
+                <span className="hm-h">관리 방법</span>
+                {d.guidelines.map((g) => <div key={g.id} className="hm-node"><b>{g.plain}</b></div>)}
+                {!d.guidelines.length && <div className="hm-node hm-node--empty">의사가 정한 관리 지침이 아직 없어요</div>}
+              </div>
+            </div>))}
+          {r.health_map.other_symptoms.length > 0 && <p className="pr-lead">이번에 확인된 병과 지식상 연결이 확인되지 않은 증상: {r.health_map.other_symptoms.join(', ')}. 진료 때 의사와 이야기해 주세요.</p>}
+        </section>
+      )}
+
       {r.unconfirmed.length > 0 && (
         <section>
           <h3>아직 확인 중인 것</h3>
