@@ -137,6 +137,9 @@ def review(case, pack):
         sts = [leaf_status({"kind": "CODE" if str(x).startswith(("MM:", "OBS:")) and x not in F else (F.get(x) or {}).get("kind", "CODE"), "name": x}, F.get(x) or {}, idx)[0] for x in sfy["all_of"]]
         if all(s == "T" for s in sts):
             out["safety"].append({"label": sfy.get("label_ko"), "source": (sfy.get("source") or {}).get("id")})
+    # 89회차: 진단 기준과 지침상 기각 조합이 함께 충족(지식에 우선순위 없음 — 의사 판단)
+    if (out.get("criteria") or {}).get("state") == "MET" and (out.get("refuting") or {}).get("state") == "MET":
+        out["conflict"] = {"note": "진단 기준과 지침상 기각 조합이 함께 충족됨 — 지식에 우선순위가 없어 의사가 판단해야 함"}
     return out
 
 

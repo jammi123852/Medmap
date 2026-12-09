@@ -32,7 +32,7 @@ describe('통합 증상 어휘', () => {
   })
   it('엔진 코드는 의미가 같은 것만 — 엔진 미반영 소견은 engine null', () => {
     expect(symptomMeta('두통')).toMatchObject({ engine: null, concept: 'SX:HEADACHE' })
-    expect(symptomMeta('가슴 답답함').engine).toBeNull()
+    expect(symptomMeta('가슴 답답함').engine).toBeNull()   // 직접 코드 없음 — 아래 함의로 흉통
     expect(symptomMeta('쓰러질 것 같은 어지러움')).toMatchObject({ id: 'syncope', engine: 'MM:CC_SYNCOPE' })
     expect(symptomMeta('모르는 이름')).toBeNull()
   })
@@ -51,5 +51,10 @@ describe('통합 증상 어휘', () => {
   it('DDXPlus 한국어 이름(선행요인 포함)도 개념으로 찾음', () => {
     expect(conceptIdOf('1개월 내 수술')).toBe('RF:RECENT_SURGERY')
     expect(conceptIdOf('가족의 폐암')).toBe('RF:DDX_E_224')
+  })
+  it("가슴 답답함 '있음' → 흉통 있음(AHA/ACC 2021), 환자가 흉통을 따로 없음으로 기록하면 그쪽 우선", () => {
+    expect(previsitFindings(tl([['가슴 답답함', '시작']])).get('chest_pain')).toMatchObject({ engine: 'MM:CC_CHEST_PAIN', status: 'PRESENT', implied_from: '가슴 답답함' })
+    expect(previsitFindings(tl([['가슴 답답함', '시작'], ['흉통', '없음']])).get('chest_pain').status).toBe('ABSENT')
+    expect(previsitFindings(tl([['가슴 답답함', '없음']])).has('chest_pain')).toBe(false)
   })
 })

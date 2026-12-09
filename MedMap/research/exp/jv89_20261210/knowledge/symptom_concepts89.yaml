@@ -6,8 +6,10 @@
 #       · engine(판단 엔진이 읽는 관찰 코드 — 엔진 /cdss/support 관찰 47개 안에 있는 것만. 없으면 null = 엔진 미반영)
 #       · interp(발화 해석기 코드, 엔진 코드와 다를 때) · implies(있음일 때만 함께 '있음'으로 보는 상위 개념. 없음은 전파하지 않음)
 # 원칙: 엔진 코드는 의미가 같은 것만 연결(추정 연결 금지). 진단 기준(criteria)은 바꾸지 않는다.
-# 알려진 불일치(그대로 기록): 발화 해석기는 '가슴이 답답'을 흉통(MM:CC_CHEST_PAIN) 패턴에 포함, 상담 화면 대응표는 '가슴 답답함'을 엔진 미반영(null).
-#   여기서는 보수적으로 null 유지(HPO 도 Chest tightness 와 Chest pain 을 구분). 해석기 쪽은 이번 회차에 바꾸지 않음(평가 세트 영향).
+# '가슴 답답함'(89회차 2차 정리): 발화 해석기는 '가슴이 답답'을 흉통 패턴에 포함, 상담 화면 대응표는 엔진 미반영이었음 → 불일치.
+#   근거: 2021 AHA/ACC 흉통 지침 — 가슴의 pain·pressure·tightness·discomfort 를 모두 흉통(협심 증상)으로 봄(Top Things to Know, §1.4.2 Defining Chest Pain).
+#   처리: 가슴 답답함 '있음' → 흉통 '있음'으로 함의(implies). 직접 엔진 코드는 두지 않음(환자가 흉통을 따로 '없음'으로 기록하면 그 기록이 우선 — 충돌 방지).
+#   한국어 '답답하다'는 숨 답답함 뜻으로도 쓰여 모호 — 이름이 '가슴 답답함'인 기록만 해당.
 symptoms:
   - {id: SX:DYSPNEA, ko: 호흡곤란, en: Dyspnea, ddx: [E_66], engine: "MM:CC_DYSPNEA", aliases: [호흡곤란, 숨참, 숨이 참, 숨 참, 숨이 차요, 숨차요, 숨가쁨, 숨 가쁨, 숨이 가쁨, 숨쉬기 힘듦]}
   - {id: SX:DYSPNEA_ON_EXERTION, ko: 조금만 움직여도 숨이 참, en: Exertional dyspnea, ddx: [E_64], implies: [SX:DYSPNEA]}
@@ -16,7 +18,7 @@ symptoms:
   - {id: SX:CHEST_PAIN, ko: 흉통, en: Chest pain, engine: "MM:CC_CHEST_PAIN", aliases: [흉통, 가슴 통증, 가슴 아픔, 가슴이 아픔]}
   - {id: SX:CHEST_PAIN_AT_REST, ko: 가만히 있어도 가슴 통증, en: Chest pain at rest, ddx: [E_14], implies: [SX:CHEST_PAIN]}
   - {id: SX:PLEURITIC_PAIN, ko: 숨 들이쉴 때 심해지는 통증, en: Pleuritic chest pain, ddx: [E_220], aliases: [숨 쉴 때 아픔]}
-  - {id: SX:CHEST_TIGHTNESS, ko: 가슴 답답함, en: Chest tightness, aliases: [가슴 답답함, 가슴이 답답함]}
+  - {id: SX:CHEST_TIGHTNESS, ko: 가슴 답답함, en: Chest tightness, implies: [SX:CHEST_PAIN], aliases: [가슴 답답함, 가슴이 답답함]}
   - {id: SX:COUGH, ko: 기침, en: Cough, ddx: [E_201], engine: "MM:CC_COUGH", aliases: [기침]}
   - {id: SX:COUGH_FITS, ko: 심한 기침 발작, en: Paroxysmal cough, ddx: [E_203, E_202], implies: [SX:COUGH]}
   - {id: SX:POST_TUSSIVE_VOMITING, ko: 기침한 뒤 토함, en: Post-tussive vomiting, ddx: [E_166], implies: [SX:COUGH, SX:VOMITING]}

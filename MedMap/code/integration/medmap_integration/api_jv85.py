@@ -163,7 +163,7 @@ def jv_verify(body: VerifyBody) -> dict:
         if len(_SESSIONS) >= MAX_SESSIONS:
             _SESSIONS.pop(next(iter(_SESSIONS)))
         _SESSIONS[sid] = [{"version": 1, "at": datetime.now(timezone.utc).isoformat(), "case": case, "policy": body.policy, "source": body.source, "result": out}]
-    return {"session_id": sid, "version": 1, "source": body.source, "research_only": True, "result": out}
+    return {"session_id": sid, "version": 1, "source": body.source, "research_only": True, "result": out, "kb89": _kb89(out)}
 
 
 @router.post("/v1/integration/jv/{sid}/update")
@@ -182,7 +182,7 @@ def jv_update(sid: str, body: UpdateBody) -> dict:
              "result": out, "added": new}
     with _LOCK:
         hist.append(entry)   # 추가만 — 이전 판 보존
-    return {"session_id": sid, "version": entry["version"], "research_only": True, "result": out}
+    return {"session_id": sid, "version": entry["version"], "research_only": True, "result": out, "kb89": _kb89(out)}
 
 
 class UtteranceBody(BaseModel):
@@ -215,7 +215,7 @@ def _public_core():
     import importlib
     import importlib.util
     if _PUBLIC_PKG not in sys.modules:
-        pkg = Path(__file__).resolve().parents[4] / "demo" / "medmap_demo"
+        pkg = Path(os.environ.get("MEDMAP_PUBLIC_DEMO") or (Path(__file__).resolve().parents[4] / "demo" / "medmap_demo"))
         spec = importlib.util.spec_from_file_location(_PUBLIC_PKG, pkg / "__init__.py", submodule_search_locations=[str(pkg)])
         mod = importlib.util.module_from_spec(spec)
         sys.modules[_PUBLIC_PKG] = mod
@@ -241,6 +241,55 @@ def _verify_public(text: str, t0: float) -> dict:
     return out
 
 
+def _kb89(result: dict) -> dict:
+    """89회차: 전체판 결과에도 판정 취약성·진단 기준/기각 동시 충족(상충)을 붙인다. 조건 상태는 전체판이 계산한 leaf_states 그대로,
+    지식 묶음은 공개 코어와 같은 파일(같은 질환 YAML). 실패하면 아무것도 붙이지 않는다(판정 결과는 바꾸지 않음)."""
+    try:
+        run = (result or {}).get("run") or {}
+        suf = run.get("sufficiency") or {}
+        ls = suf.get("leaf_states") or {}
+        dz = next((c.get("disease") for c in result.get("claims") or [] if str(c.get("disease", "")).startswith("MM:")), None)
+        if not ls or not dz:
+            return {}
+        import importlib
+        _public_core()
+        mds = importlib.import_module(f"{_PUBLIC_PKG}.vcore.mds")
+        fr_mod = importlib.import_module(f"{_PUBLIC_PKG}.vcore.fragility")
+        pack = mds.packs().get(dz)
+        if not pack:
+            return {}
+        root, leaves = mds.build_tree(pack, "criteria")
+        st = {n: ls.get(n, "U") for n in leaves}
+        F = pack.get("findings") or {}
+        label = {n: (F.get(n) or {}).get("label_ko") or (pack.get("observations") or {}).get(n) or n for n in leaves}
+        out = {}
+        fr = fr_mod.fragility(root, leaves, st)
+        if fr["min_flips"]:
+            out["fragility"] = {"min_flips": fr["min_flips"], "n_observed": fr["n_observed"],
+                                "flip_sets": [{"facts": [f"{label[n]}({'있음' if st[n] == 'T' else '없음'})" for n in h["flip"]], "to": h["to"]} for h in fr["flip_sets"][:4]]}
+        if suf.get("criteria_state") == "MET" and suf.get("refuted"):
+            out["conflict"] = conflict_of(mds, pack, ls)
+        return out
+    except Exception as e:  # noqa: BLE001 — 부가 표시 실패는 판정에 영향 없음(원인 유형만 기록)
+        LOG.warning("kb89_attach_failed type=%s", type(e).__name__)
+        return {}
+
+
+def conflict_of(mds, pack: dict, ls: dict) -> dict:
+    """충족된 진단 기준 경로와 충족된 기각 경로(지식 작성자 검토 대상 — 지침 문장끼리 겹치는 상태)."""
+    def met(which):
+        out = []
+        for c in pack.get(which) or []:
+            q = dict(pack)
+            q["criteria"] = [c]
+            root, leaves = mds.build_tree(q, "criteria")
+            if mds.Logic(root, leaves, {n: ls.get(n, "U") for n in leaves}).resolved()[0] == "T":
+                out.append(c.get("label_ko") or c["id"])
+        return out
+    return {"criteria_met": met("criteria"), "refuting_met": met("refuting"),
+            "note": "진단 기준과 지침상 기각 조합이 함께 충족됨 — 지식에 우선순위가 없어 의사가 판단해야 함"}
+
+
 @router.post("/v1/integration/jv/verify_utterance")
 def jv_verify_utterance(body: UtteranceBody) -> dict:
     _enabled()
@@ -260,7 +309,7 @@ def jv_verify_utterance(body: UtteranceBody) -> dict:
         _SESSIONS[sid] = [{"version": 1, "at": datetime.now(timezone.utc).isoformat(), "case": out["case"], "policy": body.policy,
                            "source": "UTTERANCE_" + body.source, "result": out["result"]}]
     return {"status": "OK", "session_id": sid, "version": 1, "source": "UTTERANCE_" + body.source, "research_only": True, "parsed": out["parsed"],
-            "result": out["result"], "timing_ms": dict(out.get("timing_ms") or {}, server_total=server_ms)}
+            "result": out["result"], "kb89": _kb89(out["result"]), "timing_ms": dict(out.get("timing_ms") or {}, server_total=server_ms)}
 
 
 @router.get("/v1/integration/jv/{sid}/history")

@@ -35,3 +35,14 @@ def test_public_review_reports_fragility():
     r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간이라 폐색전증 확정합니다")
     fr = r["review"]["fragility"]
     assert fr["min_flips"] == 1 and fr["flip_sets"]
+
+
+def test_conflict_when_criteria_and_refuting_both_met():
+    r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간인데 디다이머 음성이라 폐색전증 확정합니다")
+    assert r["review"]["criteria"]["state"] == "MET" and r["review"]["refuting"]["state"] == "MET"
+    assert "conflict" in r["review"]
+
+
+def test_no_conflict_in_plain_confirmation():
+    r = P.run("CT 혈관조영에서 분절 결손 보였고 임상 확률 중간이라 폐색전증 확정합니다")
+    assert "conflict" not in r["review"]

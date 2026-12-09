@@ -68,13 +68,13 @@ def topk_both(rank, truth, k, scores=None):
     return opt, pess
 
 
-def load(n_pair_target: int, n_pair_any: int, n_single: int):
+def load(n_pair_target: int, n_pair_any: int, n_single: int, split: str = "validate", seed: int = SEED):
     import pandas as pd
-    df = pd.read_csv(DDX / "release_validate_patients", usecols=["AGE", "SEX", "PATHOLOGY", "EVIDENCES", "INITIAL_EVIDENCE"])
+    df = pd.read_csv(DDX / f"release_{split}_patients", usecols=["AGE", "SEX", "PATHOLOGY", "EVIDENCES", "INITIAL_EVIDENCE"])
     by = defaultdict(list)
     for i, p in enumerate(df.PATHOLOGY):
         by[p].append(i)
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     conds = sorted(by)
     cases = []
     def mk(kind, a, b):
@@ -109,12 +109,31 @@ def run(a):
     sym = {c: set(v["symptoms"]) for c, v in conds.items()}
     symptom_codes = {e for e, v in evid.items() if not v["is_antecedent"]}
     sys.path.insert(0, str(EXP / "base10a_general" / "tools"))
+    sys.path.insert(0, str(HERE / "tools"))
     import eval_ddxplus_b10a as E10
     evmap = E10.EVMAP
     # vocab = 89회차 통합 어휘(환자 앱·문진 한국어 이름)로 표현 가능한 DDXPlus 증거(개념의 ddx 코드). 위험 요인 개념도 포함.
     vocab = json.loads((HERE / "outputs/vocab89.json").read_text(encoding="utf-8"))
     vocab_ev = {e for c in vocab["concepts"].values() if not c.get("auto") for e in c["ddx"]}
-    cases = load(a.n_pair_target, a.n_pair_any, a.n_single)
+    # 제품(웹 explain89.js)과 같은 계산: 단위 = 개념, 판단 지식 질환은 DDXPlus 증상 + 지침 기준 안의 관찰(CRITERION_FINDING)
+    relj = json.loads((HERE / "outputs/relations89.json").read_text(encoding="utf-8"))
+    crit = defaultdict(set)
+    for r_ in relj["relations"]:
+        if r_["role"] == "CRITERION_FINDING" and r_["mm"]:
+            crit[r_["mm"]].add(r_["concept"])
+    import build_vocab89 as BV  # noqa: F401  (DDX_TO_MM 공유)
+    ev2c = defaultdict(set)
+    for cid, c in vocab["concepts"].items():
+        for e in c["ddx"]:
+            ev2c[e].add(cid)
+    def explains_c(cond, cid):
+        if set(vocab["concepts"][cid]["ddx"]) & sym[cond]:
+            return True
+        mm, match = BV.DDX_TO_MM.get(cond, (None, None))
+        return bool(mm and match != "BROADER" and cid in crit[mm])
+    hit_c = {cond: {cid for cid in vocab["concepts"] if explains_c(cond, cid)} for cond in sym}
+    any_c = set().union(*hit_c.values())
+    cases = load(a.n_pair_target, a.n_pair_any, a.n_single, a.split, a.seed)
     model = b11 = None
     if not a.no_model:
         from medmap.diagnosis import DiagnosisEngine
@@ -134,8 +153,22 @@ def run(a):
             toks = c["toks"] if cond == "full" else [t for t in c["toks"] if base(t) in (evmap if cond == "common" else vocab_ev)]
             obs = {base(t) for t in toks} & symptom_codes
             k, covers = min_covers(obs, sym)
+            # 좁힌 최소 설명(COVER7): 후보 = 판단 지식이 있는 7질환만. 그 질환들로 설명 안 되는 증상은 '범위 밖'으로 빼고 센다.
+            # COVER7C(제품 동일): 관찰 개념 → 7질환 범위 최소 피복, 어떤 지식에도 없는 개념 제외, 지식은 있으나 범위 밖 = out
+            oc = {cid for t in toks for cid in ev2c.get(base(t), ())}
+            oc = {cid for cid in oc if cid in any_c and vocab["concepts"][cid]["kind"] == "SYMPTOM"}   # 위험 요인은 설명 대상 아님
+            h7 = {c: hit_c[c] & oc for c in TARGET}
+            in7c = oc & set().union(*h7.values())
+            k7c, covers7c = min_covers(in7c, {c: hit_c[c] for c in TARGET})
+            sym7 = {c: sym[c] for c in TARGET}
+            in7 = obs & set().union(*sym7.values())
+            k7, covers7 = min_covers(in7, sym7)
             rank, sc = single_rank(obs, sym)
             d = {"n_obs": len(obs), "cover_k": k, "n_covers": len(covers),
+                 "n_obs7": len(in7), "cover7_k": k7, "n_covers7": len(covers7), "covers7": [sorted(x) for x in covers7[:50]],
+                 "cover7_union": sorted(set().union(*covers7)) if covers7 else [],
+                 "n_obs_c": len(oc), "n_obs7c": len(in7c), "cover7c_k": k7c, "n_covers7c": len(covers7c), "covers7c": [sorted(x) for x in covers7c[:50]],
+                 "cover7c_union": sorted(set().union(*covers7c)) if covers7c else [], "obs_concepts": sorted(oc),
                  "covers": [sorted(x) for x in covers[:50]], "cover_union": sorted(set().union(*covers)) if covers else [],
                  "single_top": rank[:5], "single_scores_top": [sc[x] for x in rank[:5]]}
             for kk in (1, 2, 3, 5):
@@ -149,6 +182,7 @@ def run(a):
                 except Exception as ex:  # noqa: BLE001
                     mr = [f"ERROR:{type(ex).__name__}"]
                 d["model_top"] = mr[:15]
+                d["model_top7"] = [x for x in mr if x in TARGET]   # 같은 범위로 좁힌 모델 순위
             if b11 is not None and cond == "common":
                 obs_mm = sorted({evmap[base(t)] for t in toks})
                 req = {"patient_id": "DDX", "as_of": "2150-03-10T10:00:00+00:00", "demographics": {"age": c["AGE"], "sex": c["SEX"]},
@@ -178,6 +212,8 @@ def main():
     ap.add_argument("--n-single", type=int, default=294)
     ap.add_argument("--no-model", action="store_true")
     ap.add_argument("--no-b11", action="store_true")
+    ap.add_argument("--split", default="validate", choices=["validate", "train"])   # test 는 봉인(연구 규칙 §6)
+    ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--out", default=str(HERE / "outputs/combo89"))
     run(ap.parse_args())
 

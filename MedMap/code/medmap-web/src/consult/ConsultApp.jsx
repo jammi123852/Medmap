@@ -124,7 +124,7 @@ function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup,
           <FindingsGrid view={engine.view} findings={state.findings} />
           <div className="cs-block" data-testid="consult-explain89">
             <div className="cs-block__head"><h3>증상 설명 조합</h3><span className="muted">가장 적은 질환으로 설명 · 동반 질환 검토(DDXPlus 질환 지식)</span></div>
-            <ExplainPanel findings={[...state.findings.values()]} />
+            <ExplainPanel findings={[...state.findings.values()]} preferLabels={[...(patient.known_conditions || []).map((k) => k.label), ...(state.statements || []).filter((x) => x.certainty !== 'RULED_OUT').map((x) => x.label)]} />
           </div>
           <details className="cs-block mm-detail">
             <summary>MedMap 상세 검토(판단 변화·가설 비교)</summary>

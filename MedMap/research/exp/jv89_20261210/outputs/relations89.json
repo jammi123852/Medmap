@@ -2,7 +2,7 @@
  "schema": "medmap.symptom_relations/89",
  "note": "역할 관계(진단 기준 아님). MAY_PRESENT=나타날 수 있음 · RISK_FACTOR=위험 요인 · CRITERION_FINDING=판단 지식 기준 안의 관찰. 확률·가중치 없음(HPO 빈도는 원문 값 보존만). DDXPlus(CC-BY 4.0, Fansi Tchango et al. 2022) · HPO(hpo.jax.org).",
  "sources": {
-  "concepts": "7ca6a73ea5c9c24a",
+  "concepts": "e0577768ef269cf1",
   "conditions": "56edf4682d8e86a4",
   "evidences": "281c78b044ae6051",
   "hp_obo": "93dace952fcb3ec4",

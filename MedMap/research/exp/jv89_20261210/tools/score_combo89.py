@@ -6,7 +6,8 @@ import statistics as st
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-OD = HERE / "outputs/combo89"
+import sys
+OD = HERE / (sys.argv[1] if len(sys.argv) > 1 else "outputs/combo89")
 TARGET = {"Pulmonary embolism": "MM:PE", "Pneumonia": "MM:PNEUMONIA", "Acute COPD exacerbation / infection": "MM:COPD_EXACERBATION",
           "Possible NSTEMI / STEMI": "MM:MYOCARDIAL_INFARCTION", "Pulmonary neoplasm": "MM:LUNG_CANCER", "Anemia": "MM:IRON_DEFICIENCY_ANEMIA",
           "Acute pulmonary edema": "MM:HEART_FAILURE"}
@@ -51,6 +52,29 @@ def score():
                 if "model_top" in rs[0][cond]:
                     m["model_top1_pct"] = pct(sum(1 for r in rs if r[cond]["model_top"][:1] == r["truth"][:1]), n)
                 m["cover_contains_truth_pct"] = pct(sum(1 for r in rs if any(r["truth"][0] in c for c in r[cond]["covers"])), n)
+            if "cover7_k" in rs[0][cond]:   # 판단 지식 7질환 범위로 좁힌 최소 설명 vs 같은 범위로 좁힌 모델 순위
+                m["cover7_flag_ge2_pct"] = pct(sum(1 for r in rs if (r[cond]["cover7_k"] or 0) >= 2), n)
+                fl = [r for r in rs if (r[cond]["cover7_k"] or 0) >= 2]
+                # 결과를 본 뒤 정한 규칙(개발 자료): 범위 밖 증상이 있으면 동반 질환 경고 대신 '범위 밖 원인 먼저' — 그 뒤 남는 동반 질환 경고 비율
+                m["cover7_flag_after_scope_rule_pct"] = pct(sum(1 for r in rs if (r[cond]["cover7_k"] or 0) >= 2 and r[cond]["n_obs"] == r[cond]["n_obs7"]), n)
+                m["cover7_flag_with_out_of_scope_pct"] = round(100 * sum(1 for r in fl if r[cond]["n_obs"] > r[cond]["n_obs7"]) / len(fl), 1) if fl else None
+                if pair and kind == "PAIR_TARGET":
+                    tr = [set(r["truth"]) for r in rs]
+                    m["cover7_pair_unique_pct"] = pct(sum(1 for r, t in zip(rs, tr) if r[cond]["n_covers7"] == 1 and set(r[cond]["covers7"][0]) == t), n)
+                    m["cover7_pair_any_pct"] = pct(sum(1 for r, t in zip(rs, tr) if any(set(c) == t for c in r[cond]["covers7"])), n)
+                    m["cover7_union_has_both_pct"] = pct(sum(1 for r, t in zip(rs, tr) if t <= set(r[cond]["cover7_union"])), n)
+                    m["cover7_union_size_mean"] = round(st.mean(len(r[cond]["cover7_union"]) for r in rs), 2)
+                    m["model7_top2_both_pct"] = pct(sum(1 for r, t in zip(rs, tr) if t <= set(r[cond]["model_top7"][:2])), n)
+                    m["model7_at_cover7_budget_pct"] = pct(sum(1 for r, t in zip(rs, tr) if t <= set(r[cond]["model_top7"][:max(1, len(r[cond]["cover7_union"]))])), n)
+            if "cover7c_k" in rs[0][cond]:   # 제품(웹 explain89.js)과 같은 계산 — 개념 단위 + 지침 기준 관찰, 위험 요인 제외
+                m["cover7c_flag_ge2_pct"] = pct(sum(1 for r in rs if (r[cond]["cover7c_k"] or 0) >= 2), n)
+                m["cover7c_flag_after_scope_rule_pct"] = pct(sum(1 for r in rs if (r[cond]["cover7c_k"] or 0) >= 2 and r[cond]["n_obs_c"] == r[cond]["n_obs7c"]), n)
+                if kind == "PAIR_TARGET":
+                    tr = [set(r["truth"]) for r in rs]
+                    m["cover7c_pair_unique_pct"] = pct(sum(1 for r, t in zip(rs, tr) if r[cond]["n_covers7c"] == 1 and set(r[cond]["covers7c"][0]) == t), n)
+                    m["cover7c_pair_any_pct"] = pct(sum(1 for r, t in zip(rs, tr) if any(set(c) == t for c in r[cond]["covers7c"])), n)
+                    m["cover7c_union_size_mean"] = round(st.mean(len(r[cond]["cover7c_union"]) for r in rs), 2)
+                    m["model7_at_cover7c_budget_pct"] = pct(sum(1 for r, t in zip(rs, tr) if t <= set(r[cond]["model_top7"][:max(1, len(r[cond]["cover7c_union"]))])), n)
             if cond == "common" and kind.endswith("TARGET") and "b11f" in rs[0][cond]:
                 mm = [{TARGET[t] for t in r["truth"]} for r in rs]
                 cand = [[c for c, _ in r[cond]["b11f"]] for r in rs]
@@ -89,6 +113,21 @@ def tables(res):
         for cond in ("full", "vocab", "common"):
             m = res[f"{kind}|{cond}"]
             L.append(f"| {kind} | {cond} | {m['n']} | {m['cover_flag_ge2_pct']} | {m['cover_contains_truth_pct']} | {m['single_top1_pct']} | {m.get('model_top1_pct')} | {m['n_covers_median']} |")
+    if "cover7_pair_unique_pct" in res["PAIR_TARGET|full"]:
+        L += ["", "## 판단 지식 7질환 범위로 좁힌 비교(89회차 2차 — 후보를 판단 지식이 있는 질환으로 한정, 범위 밖 증상은 따로 알림)", "",
+              "| 입력 | n | 좁힌 최소 설명 = 정답 쌍(하나뿐) | 정답 쌍(여럿 중 하나) | 합집합에 둘 다 | 합집합 크기(평균) | 좁힌 모델 상위2 둘 다 | 좁힌 모델 상위 u 둘 다 |", "|---|---|---|---|---|---|---|---|"]
+        for cond in ("full", "vocab", "common"):
+            m = res[f"PAIR_TARGET|{cond}"]
+            L.append(f"| {cond} | {m['n']} | {m['cover7_pair_unique_pct']} | {m['cover7_pair_any_pct']} | {m['cover7_union_has_both_pct']} | {m['cover7_union_size_mean']} | {m['model7_top2_both_pct']} | {m['model7_at_cover7_budget_pct']} |")
+        L += ["", "동반 질환 경고(좁힌 최소 설명 크기 ≥2) 비율 — 단일 질환 사례는 오경고. '규칙 후' = 범위 밖 증상이 있으면 동반 질환 경고 대신 '범위 밖 원인 먼저' 안내(이 결과를 본 뒤 정한 규칙 — 개발 자료, 독립 확인 아님)", "", "| 사례 | full | vocab | common |", "|---|---|---|---|"]
+        for kind in ("SINGLE_TARGET", "SINGLE_ANY", "PAIR_TARGET", "PAIR_ANY"):
+            L.append(f"| {kind} | " + " | ".join(f"{res[f'{kind}|{c}']['cover7_flag_ge2_pct']} (범위 밖 알림 동반 {res[f'{kind}|{c}']['cover7_flag_with_out_of_scope_pct']}) → 규칙 후 {res[f'{kind}|{c}']['cover7_flag_after_scope_rule_pct']}" for c in ("full", "vocab", "common")) + " |")
+    if "cover7c_pair_unique_pct" in res["PAIR_TARGET|full"]:
+        L += ["", "## 제품과 같은 계산(COVER7C — 웹 explain89.js 와 동일: 개념 단위, 판단 지식 질환은 지침 기준 관찰 포함, 위험 요인 제외)", "",
+              "| 입력 | 정답 쌍(하나뿐) | 정답 쌍(여럿 중 하나) | 합집합 크기 | 좁힌 모델 상위2 | 단일·범위 밖 질환 오경고 → 규칙 후 | 단일·범위 안 질환 오경고 |", "|---|---|---|---|---|---|---|"]
+        for cond in ("full", "vocab", "common"):
+            m, sa, stg = res[f"PAIR_TARGET|{cond}"], res[f"SINGLE_ANY|{cond}"], res[f"SINGLE_TARGET|{cond}"]
+            L.append(f"| {cond} | {m['cover7c_pair_unique_pct']} | {m['cover7c_pair_any_pct']} | {m['cover7c_union_size_mean']} | {m['model7_top2_both_pct']} | {sa['cover7c_flag_ge2_pct']} → {sa['cover7c_flag_after_scope_rule_pct']} | {stg['cover7c_flag_ge2_pct']} |")
     L += ["", "## BASE-11 복합질환 검토(F) — 판단 엔진 10질환 범위, common 입력", "",
           "| 사례 | n | 정답 질환 모두 후보 | 정답 중 하나라도 후보 | 후보 수(평균) | 정답 밖 후보 있음 | 오류 |", "|---|---|---|---|---|---|---|"]
     for kind in ("PAIR_TARGET", "SINGLE_TARGET"):

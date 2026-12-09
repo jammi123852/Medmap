@@ -82,6 +82,17 @@ function Axes({ ax, names }) {
   )
 }
 
+// 89회차: 판정 취약성(바뀌려면 틀려야 하는 기록 사실 최소 수)과 진단 기준·기각 동시 충족(상충). 공개·전체판 공통.
+function Kb89({ fragility, conflict }) {
+  if (!fragility?.min_flips && !conflict) return null
+  return (
+    <section className="jv-card" data-testid="jv-kb89">
+      {conflict && <p className="jv-warn" data-testid="jv-conflict">{`⚠ 상충: ${conflict.note}${(conflict.criteria_met ?? []).length ? ` — 충족 기준: ${conflict.criteria_met.join(', ')} / 충족 기각: ${conflict.refuting_met.join(', ')}` : ''}`}</p>}
+      {fragility?.min_flips && <p data-testid="jv-fragility">{`판정 취약성: 기록된 사실 ${fragility.min_flips}개가 틀리면 이 판정이 바뀝니다 — ${fragility.flip_sets.map((f) => f.facts.join(' + ')).join(' / ')}`}</p>}
+    </section>
+  )
+}
+
 function Result({ r }) {
   const run = r.run
   const pl = r.plan
@@ -142,8 +153,7 @@ function PublicReview({ r }) {
       <p data-testid="jv-public-state"><b>{CRIT_KO[c.state] ?? c.state}</b></p>
       {(c.satisfied_or_missing_paths ?? []).length > 0 && c.state !== 'MET' && (
         <ul data-testid="jv-public-paths">{c.satisfied_or_missing_paths.map((p, i) => <li key={i}>{`충족하려면 필요: ${p.join(' + ')}`}</li>)}</ul>)}
-      {r?.fragility?.min_flips && (
-        <p data-testid="jv-public-fragility">{`판정 취약성: 기록된 사실 ${r.fragility.min_flips}개가 틀리면 이 판정이 바뀝니다 — ${r.fragility.flip_sets.map((f) => f.facts.join(' + ')).join(' / ')}`}</p>)}
+      <Kb89 fragility={r?.fragility} conflict={r?.conflict} />
       {r?.next_checks?.first && (
         <p data-testid="jv-public-next">{`다음 확인(평균 확인 수 최소): ${r.next_checks.first} — 평균 ${r.next_checks.expected}개로 판정 확정 · 정해진 순서대로면 ${r.next_checks.fixed_order_expected}개`}</p>)}
       {(r?.next_checks?.decisive_set ?? []).length > 0 && (
@@ -252,6 +262,7 @@ export default function VerifyApp({ api = { jvVerify, jvUpdate, jvVerifyUtteranc
                 <li>{`반영한 정보: ${cur.changes.caused_by.join(', ')}`}</li>
               </ul>
             </section>)}
+          <Kb89 fragility={res?.kb89?.fragility} conflict={res?.kb89?.conflict} />
           <Result r={cur} />
           <section className="jv-card" data-testid="jv-update">
             <h2>실제 응답·검사 결과 입력(판단 갱신)</h2>

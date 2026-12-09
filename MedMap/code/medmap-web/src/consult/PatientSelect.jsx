@@ -100,7 +100,7 @@ export function PatientChart({ patient, onStart, onBack, visits = { status: 'ok'
         </section>
         <section className="cs-chart__wide">
           <div className="cs-block__head"><h2>증상 설명 조합</h2><span className="muted">가장 적은 질환으로 설명 · 동반 질환 검토</span></div>
-          <ExplainPanel findings={[...previsitFindings(patient).values()]} />
+          <ExplainPanel findings={[...previsitFindings(patient).values()]} preferLabels={(patient.known_conditions || []).map((k) => k.label)} />
         </section>
         <section className="cs-chart__wide">
           <div className="cs-block__head"><h2>MedMap 방문 기록</h2><span className="muted">서버 저장본</span></div>

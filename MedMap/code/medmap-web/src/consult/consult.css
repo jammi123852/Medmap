@@ -821,6 +821,10 @@ body:has(.consult) { background: #F2F4F5; }
 .lk-sum { margin: 6px 0; } .lk-sum summary { cursor: pointer; font-weight: 600; } .lk-sum pre { white-space: pre-wrap; font: inherit; font-size: 14px; max-height: 260px; overflow: auto; padding: 8px 10px; background: var(--c-bg-2, #f6f7f9); border-radius: 6px; }
 
 /* 89회차 증상 설명 조합 */
+.ex89-scope { display: inline-flex; gap: 0; border: 1px solid var(--c-rule); border-radius: 8px; overflow: hidden; margin-top: 8px; }
+.ex89-scope button { border: 0; background: none; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; color: var(--c-ink-2); }
+.ex89-scope button[aria-pressed='true'] { background: var(--c-ink); color: #fff; }
+.ex89-out { color: var(--c-ink); font-size: 14.5px; margin: 6px 0; }
 .ex89-lead { margin: 10px 0 8px; font-weight: 600; color: var(--c-ink); }
 .ex89-covers { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--c-rule); }
 .ex89-covers li { padding: 8px 0; border-bottom: 1px solid var(--c-rule); font-size: 15px; }
