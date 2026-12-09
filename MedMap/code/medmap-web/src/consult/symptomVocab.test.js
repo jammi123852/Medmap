@@ -41,4 +41,15 @@ describe('통합 증상 어휘', () => {
     expect(miss).toEqual([])
     expect(friend.names.length).toBe(105)
   })
+  it("위치 없는 '통증'(추출기 E_53)은 환자 원문 부위로만 해석 — 부위 없거나 여러 곳이면 정하지 않음", () => {
+    const tlw = (words, body_site) => ({ previsit: { timeline: [{ symptom: '통증', change: '시작', date: '2026-12-08', time: '09:00', words, detail: { body_site } }] } })
+    expect(previsitFindings(tlw('가슴이 아파')).get('chest_pain')).toMatchObject({ engine: 'MM:CC_CHEST_PAIN', status: 'PRESENT' })
+    expect(previsitFindings(tlw('', '가슴')).get('chest_pain')).toBeDefined()
+    expect(previsitFindings(tlw('아파요')).size).toBe(0)
+    expect(previsitFindings(tlw('가슴이랑 머리가 아파')).size).toBe(0)
+  })
+  it('DDXPlus 한국어 이름(선행요인 포함)도 개념으로 찾음', () => {
+    expect(conceptIdOf('1개월 내 수술')).toBe('RF:RECENT_SURGERY')
+    expect(conceptIdOf('가족의 폐암')).toBe('RF:DDX_E_224')
+  })
 })

@@ -179,6 +179,8 @@ def build(a) -> dict:
             concepts[cid] = {"id": cid, "kind": "RISK_FACTOR", "ko": ev_ko.get(e, e), "en": v["question_en"], "engine": None,
                              "interp": None, "hpo": None, "hpo_name": None, "ddx": [e], "implies": [], "auto": True}
             ddx2concept[e].append(cid)
+            if e in ev_ko:   # 89회차 점검에서 누락 발견: 자동 위험 요인도 한국어 이름으로 찾을 수 있어야 함
+                add_alias(ev_ko[e], cid, f"ddxplus:{e}")
 
     # ---- 관계 ----
     rel = []
@@ -251,6 +253,8 @@ def build(a) -> dict:
                               "symptom_attribute_unmapped": qualifier, "antecedent": len(ant_ev),
                               "antecedent_curated": sum(1 for e in ant_ev if not any(c.startswith("RF:DDX_") for c in ddx2concept[e])),
                               "antecedent_auto": sum(1 for e in ant_ev if any(c.startswith("RF:DDX_") for c in ddx2concept[e]))},
+        "ddxplus_names_resolvable": {"symptom": sum(1 for e in sym_ev if e in ev_ko and alias.get(norm(ev_ko[e]))), "antecedent": sum(1 for e in ant_ev if e in ev_ko and alias.get(norm(ev_ko[e]))),
+                                     "symptom_total_named": sum(1 for e in sym_ev if e in ev_ko), "antecedent_total_named": sum(1 for e in ant_ev if e in ev_ko)},
         "interpreter_findings": {"total": len(findings), "linked": sum(1 for k in findings if k in find_to_c),
                                  "unlinked": [k for k in findings if k not in find_to_c]},
         "engine_observations": {"total": len(engine_obs), "linked": sum(1 for k in engine_obs if k in find_to_c),

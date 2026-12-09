@@ -31,4 +31,21 @@ describe('내 건강 지도', () => {
   it('원인 아님 안내 문구 포함', () => {
     expect(map.note).toMatch(/이 병 때문이라는 뜻은 아니에요/)
   })
+  it('원래 있던 병도 지도에(오늘 확인된 병과 겹치면 한 번만)', () => {
+    const m = buildHealthMap({ findings: [f('dyspnea', '호흡곤란', { concept: 'SX:DYSPNEA' })], tests: [], confirmed: [{ name: '폐색전증' }], guidelines: [],
+      known: [{ name: 'COPD' }, { name: '폐색전증' }] })
+    expect(m.diseases.map((d) => [d.name, d.kind])).toEqual([['폐색전증', 'CONFIRMED'], ['COPD', 'KNOWN']])
+    expect(m.diseases[1].symptoms.map((x) => x.link)).toEqual(['CRITERION'])
+  })
+})
+
+describe('함의 소견', () => {
+  it('함의로 만든 소견은 출처 표시, 연결 안 된 증상 목록에는 안 넣음', () => {
+    const m = buildHealthMap({ findings: [{ id: 'sx_pnd', label: '야간 호흡곤란', concept: 'SX:PND', status: 'PRESENT', symptom: '야간 호흡곤란' },
+      { id: 'dyspnea', label: '호흡곤란', concept: 'SX:DYSPNEA', status: 'PRESENT', symptom: '야간 호흡곤란', implied_from: '야간 호흡곤란' }],
+    tests: [], confirmed: [{ name: '심부전' }], guidelines: [] })
+    const names = m.diseases[0].symptoms.map((x) => x.name)
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).toContain("호흡곤란('야간 호흡곤란' 기록에서)")
+  })
 })

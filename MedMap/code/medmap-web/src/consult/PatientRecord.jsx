@@ -84,7 +84,7 @@ export function PatientRecordView({ record, compact = false }) {
                 {!d.symptoms.length && !d.tests.length && <div className="hm-node hm-node--empty">지식상 연결된 증상·검사 결과가 없어요</div>}
               </div>
               <div className="hm-arrow" aria-hidden="true">↓</div>
-              <div className="hm-col"><span className="hm-h">의사가 확인한 병</span><div className="hm-node hm-node--dx"><b>{d.name}</b>{d.plain && <span>{d.plain}</span>}</div></div>
+              <div className="hm-col"><span className="hm-h">{d.kind_ko || '의사가 확인한 병'}</span><div className="hm-node hm-node--dx"><b>{d.name}</b>{d.plain && <span>{d.plain}</span>}</div></div>
               <div className="hm-arrow" aria-hidden="true">↓</div>
               <div className="hm-col">
                 <span className="hm-h">관리 방법</span>

@@ -82,7 +82,7 @@ export function latestStatements(state) {
 export function buildPatientRecord(state, input, visit) {
   const p = state.patient
   const symptoms = [...state.findings.values()]
-    .filter((f) => f.status === 'PRESENT' && !f.history)
+    .filter((f) => f.status === 'PRESENT' && !f.history && !f.implied_from) // 함의로 만든 소견은 환자가 말한 증상이 아님
     .map((f) => ({ name: f.symptom || f.label, detail: [f.baseline ? '평소부터 있던 증상' : null, f.onset ? f.onset.replace(/\s*시작$/, '부터') : null].filter(Boolean).join(', ') }))
   const stmts = latestVerified(state) // 확인 안 된 말 판단은 환자 기록에 넣지 않음
   const tests = testStatuses(state).filter((t) => t.plainTitle) // 환자용 설명이 있는 검사만(가능성 점수처럼 의사용 도구는 환자 기록에 넣지 않음)
@@ -114,10 +114,11 @@ export function buildPatientRecord(state, input, visit) {
   const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean)
   const plan = carePlanOf(input.carePlan)
   // 89회차: 내 건강 지도(증상·검사 → 확정 진단 → 승인된 지침, 지식상 관련만 — 원인 아님). 확정 진단이 있을 때만.
-  const healthMap = confirmed.length ? buildHealthMap({
+  const known = p.known_conditions.map((k) => ({ name: k.label, plain: PLAIN_DISEASE[k.label] || null }))
+  const healthMap = confirmed.length || known.length ? buildHealthMap({
     findings: [...state.findings.values()],
     tests: tests.map((t) => ({ key: t.key, title: t.plainTitle || t.label, result: t.result ? (TESTS[t.key]?.resultPlain?.[t.result.value] || null) : null })),
-    confirmed, guidelines: plan?.guidelines || [],
+    confirmed, known, guidelines: plan?.guidelines || [],
   }) : null
   return {
     schema: RECORD_SCHEMA,

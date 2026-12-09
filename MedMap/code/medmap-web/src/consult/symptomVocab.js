@@ -23,8 +23,26 @@ function metaOfConcept(cid) {
   return { id: LEGACY_ID[cid] || cid.toLowerCase().replace(':', '_'), label: c.ko, engine: c.engine || null, concept: cid, implies: c.implies || [] }
 }
 
+// 위치 없는 '통증'(DDXPlus E_53 — 환자 앱 추출기가 '가슴이 아파' 같은 말을 이 이름으로 보냄) → 환자 원문·부위 정보에 적힌 부위로 개념을 정한다.
+// 부위가 없거나 여러 곳이면 정하지 않는다(만들지 않음).
+const PAIN_SITE = [
+  ['SX:CHEST_PAIN', /가슴|흉부|흉통|명치\s*위/], ['SX:HEADACHE', /머리|두통/], ['SX:ABDOMINAL_PAIN', /배가|배\s|복부|아랫배|윗배/],
+  ['SX:BACK_PAIN', /허리/], ['SX:SORE_THROAT', /목구멍|목이\s*아|목\s*아/],
+]
+const GENERIC_PAIN = new Set(['통증'])
+function painSite(words, site) {
+  const t = `${words || ''} ${site || ''}`
+  const hits = PAIN_SITE.filter(([, rx]) => rx.test(t)).map(([c]) => c)
+  return hits.length === 1 ? hits[0] : null
+}
+
 // 환자 앱 증상 이름 → 소견 메타({id, label, engine, ...}). 모르는 이름 = null(화면 '증상 경과'에는 원문 그대로 남는다).
-export function symptomMeta(name) {
+// ctx = {words, body_site}: 이름만으로 부위를 모르는 '통증'일 때만 쓴다.
+export function symptomMeta(name, ctx) {
+  if (GENERIC_PAIN.has(String(name || '').trim())) {
+    const c = painSite(ctx?.words, ctx?.body_site)
+    return c ? { ...metaOfConcept(c), from_words: true } : null
+  }
   const t = TIMELINE_SYMPTOMS[name]
   const cid = conceptIdOf(name)
   if (t) return { ...t, concept: cid, implies: concept(cid)?.implies || [] }

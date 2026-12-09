@@ -41,6 +41,12 @@
   "antecedent_curated": 12,
   "antecedent_auto": 101
  },
+ "ddxplus_names_resolvable": {
+  "symptom": 83,
+  "antecedent": 113,
+  "symptom_total_named": 110,
+  "antecedent_total_named": 113
+ },
  "interpreter_findings": {
   "total": 64,
   "linked": 23,

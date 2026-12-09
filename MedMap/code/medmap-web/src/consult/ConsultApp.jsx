@@ -14,6 +14,7 @@ import PatientMedMapFrame from './PatientMedMap.jsx'
 import { PatientChart, PatientList } from './PatientSelect.jsx'
 import { visitIdOf } from './record.js'
 import { FindingsGrid, IndependentReview } from './Review.jsx'
+import ExplainPanel from './ExplainPanel.jsx'
 import { VISIT_SCENARIOS } from './scenario.js'
 import { openShareChannel } from './shareChannel.js'
 import Summary from './Summary.jsx'
@@ -121,6 +122,10 @@ function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup,
           </div>
           <NextSteps view={engine.view} state={state} suggested={state.suggestedAsk} asked={asked} onShare={sendToPatient} onPreview={setPreview} onResult={enterResult} onOrder={(k) => order(k)} delivery={delivery} onResend={resend} showQuestions={false} />
           <FindingsGrid view={engine.view} findings={state.findings} />
+          <div className="cs-block" data-testid="consult-explain89">
+            <div className="cs-block__head"><h3>증상 설명 조합</h3><span className="muted">가장 적은 질환으로 설명 · 동반 질환 검토(DDXPlus 질환 지식)</span></div>
+            <ExplainPanel findings={[...state.findings.values()]} />
+          </div>
           <details className="cs-block mm-detail">
             <summary>MedMap 상세 검토(판단 변화·가설 비교)</summary>
             <IndependentReview view={engine.view} prevView={engine.prevView} engine={engine} />
