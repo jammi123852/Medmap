@@ -1,0 +1,39 @@
+# 의사 기록 증상·징후 파생 규칙(88회차 일반화 — 질환별 목록을 코드에서 이 파일로 옮김).
+# 의미: 지식 묶음의 기준 조건 '<질환> 증상·징후(의사 기록)'(derive)을, 의사가 말한 개별 소견(from 중 '있음')에서 만든다.
+#   requires_judgment: 같은 발화에서 그 질환을 판단(배제 아님)했을 때만 만든다(지침에 증상 목록이 없어 '의사가 그 질환의 근거로 말함'이 조건).
+#   from 값: 지침 표의 항목 이름(있으면 derived.items 로 기록), 없으면 null.
+#   exclude: 비슷해 보이지만 그 표의 항목이 아닌 소견(파생 근거로 쓰지 않음을 명시).
+# 하나 없다고 '없음'을 만들지 않는다(ABSENT 파생 금지 — 개별 소견 부재가 전체 부재를 뜻하지 않음).
+# 질환을 추가할 때는 이 파일에 규칙을 더하면 된다(speech/parse87.py 는 규칙을 순서대로 적용하는 반복문만 가진다).
+rules:
+  - id: HF_TABLE6
+    derive: MM:HF_SYMPTOMS_SIGNS_DOCUMENTED
+    name: heart failure symptoms/signs
+    from:
+      MM:CC_DYSPNEA: Breathlessness
+      FIND:ORTHOPNEA: Orthopnoea
+      FIND:PND: Paroxysmal nocturnal dyspnoea
+      FIND:FATIGUE: Fatigue, tiredness
+      FIND:LEG_SWELLING: Ankle swelling / Peripheral oedema
+      FIND:JVD: Elevated jugular venous pressure
+      FIND:S3: Third heart sound (gallop rhythm)
+      FIND:CRACKLES: Pulmonary crepitations
+      FIND:PALPITATION: Palpitation
+      FIND:WHEEZE: Wheezing
+      MM:CC_SYNCOPE: Syncope
+      FIND:TACHYCARDIA: Tachycardia
+    exclude: [FIND:UNILATERAL_LEG_SWELLING]   # 한쪽 다리 부종 = Table 6 항목 아님(심부전 부종은 양측 — 한쪽이면 DVT·폐색전증 쪽 단서)
+    source: {id: ESC-HF-2021, location: "Table 6 Symptoms and signs typical of heart failure", file: "medmap_ext_data/guidelines/esc_hf_2021_dl/ESC-HF-2021.txt"}
+  - id: PNA_DOCTOR_CITED
+    derive: MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED
+    name: pneumonia symptoms/signs (doctor cited)
+    requires_judgment: MM:PNEUMONIA
+    from:
+      MM:CC_COUGH: null
+      MM:WORSENING_COUGH: null
+      MM:COUGH_SPUTUM_INCREASE: null
+      FIND:FEVER: null
+      MM:CC_DYSPNEA: null
+      MM:DYSPNEA_WORSENING: null
+    source: {id: B09-CAP19, location: Introduction, quote: "signs and symptoms of pneumonia with radiographic confirmation"}
+    why: "지침(ATS/IDSA 2019)은 초기 임상 진단 기준(증상 목록)을 다루지 않음 — 'does not address either the initial clinical diagnostic criteria' → 의사가 폐렴 판단의 근거로 말한 소견만 인정"

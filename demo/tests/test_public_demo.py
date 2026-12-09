@@ -49,3 +49,18 @@ def test_pneumonia_symptoms_not_derived_without_pneumonia_judgment():
     from medmap_demo.speech import parse87 as P
     out = P.parse("기침이랑 가래 늘어서 COPD 악화로 생각합니다", at="2026-12-09T10:00:00+00:00")
     assert not any(o.get("b09_code") == "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED" for o in out["observations"])
+
+
+def test_derived_rules_are_data_driven_and_connected():
+    """일반화(88회차): 파생 규칙은 knowledge/derived_documentation.yaml 에만 있고, 각 규칙은 출처를 갖고 실제 지식 묶음 기준 조건과 연결된다."""
+    import yaml
+    know = Path(__file__).resolve().parents[1] / "medmap_demo" / "knowledge"
+    rules = yaml.safe_load((know / "derived_documentation.yaml").read_text(encoding="utf-8"))["rules"]
+    used = set()
+    for f in (know / "diseases").glob("*.yaml"):
+        for v in (yaml.safe_load(f.read_text(encoding="utf-8")).get("findings") or {}).values():
+            used |= set(v.get("of") or []) | ({v["code"]} if v.get("code") else set())
+    for r in rules:
+        assert r["source"].get("id"), r["id"]
+        assert r["derive"] in used, f"{r['id']}: {r['derive']} 를 쓰는 기준 조건이 지식 묶음에 없음"
+        assert not set(r.get("exclude") or []) & set(r["from"]), r["id"]

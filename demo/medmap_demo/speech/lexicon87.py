@@ -118,16 +118,21 @@ FINDINGS = {
 # 엔진이 직접 쓰지 않는 보조 소견(FIND:*) → 엔진 코드로 옮길 때 쓰는 대응(근거 있는 동일 개념만). 없으면 cid 로만 전달.
 # ESC HF 2021 Table 6 'Symptoms and signs typical of heart failure'(로컬 원문 esc_hf_2021_dl/ESC-HF-2021.txt)에 있는 항목만
 # → MM:HF_SYMPTOMS_SIGNS_DOCUMENTED(심부전 기준 '증상·징후' 조건). 원 관측은 그대로 두고 파생 관측을 따로 붙인다(출처 표시).
-HF_TABLE6 = {"MM:CC_DYSPNEA": "Breathlessness", "FIND:ORTHOPNEA": "Orthopnoea", "FIND:PND": "Paroxysmal nocturnal dyspnoea",
-             "FIND:FATIGUE": "Fatigue, tiredness", "FIND:LEG_SWELLING": "Ankle swelling / Peripheral oedema", "FIND:UNILATERAL_LEG_SWELLING": None,
-             "FIND:JVD": "Elevated jugular venous pressure", "FIND:S3": "Third heart sound (gallop rhythm)", "FIND:CRACKLES": "Pulmonary crepitations",
-             "FIND:PALPITATION": "Palpitation", "FIND:WHEEZE": "Wheezing", "MM:CC_SYNCOPE": "Syncope", "FIND:TACHYCARDIA": "Tachycardia"}
-# 88회차: 폐렴 지침(B09-CAP19)은 증상 목록을 정하지 않음("does not address the initial clinical diagnostic criteria") →
-# 증상·징후 조건(MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED)은 의사 기록으로 받는다. 의사가 같은 발화에서 폐렴을 판단하며
-# 직접 말한 아래 소견(있음)만 "의사가 기록한 폐렴 증상·징후"로 인정한다. 판단 없이 기침만 말하면 만들지 않는다.
-PNA_DOCTOR_CITED = {"MM:CC_COUGH", "MM:WORSENING_COUGH", "MM:COUGH_SPUTUM_INCREASE", "FIND:FEVER", "MM:CC_DYSPNEA", "MM:DYSPNEA_WORSENING"}
-PNA_DOCTOR_CITED_SOURCE = {"id": "B09-CAP19", "location": "Introduction", "quote": "signs and symptoms of pneumonia with radiographic confirmation"}
-HF_TABLE6_SOURCE = {"id": "ESC-HF-2021", "location": "Table 6 Symptoms and signs typical of heart failure", "file": "medmap_ext_data/guidelines/esc_hf_2021_dl/ESC-HF-2021.txt"}
+# 88회차 일반화: 질환별 '의사 기록 증상·징후' 파생 목록은 지식 파일(knowledge/derived_documentation.yaml)에 둔다.
+# 아래 이름(HF_TABLE6·PNA_DOCTOR_CITED 등)은 기존 호출부 호환을 위해 그 파일에서 읽어 만든다.
+def _load_derived_rules():
+    import yaml
+    from pathlib import Path as _P
+    f = _P(__file__).resolve().parents[1] / "knowledge" / "derived_documentation.yaml"
+    return yaml.safe_load(f.read_text(encoding="utf-8"))["rules"]
+
+
+DERIVED_RULES = _load_derived_rules()
+_RULE = {r["id"]: r for r in DERIVED_RULES}
+HF_TABLE6 = {**dict(_RULE["HF_TABLE6"]["from"]), **{k: None for k in _RULE["HF_TABLE6"].get("exclude") or []}}   # 제외 항목 = None(기존 의미 그대로)
+HF_TABLE6_SOURCE = dict(_RULE["HF_TABLE6"]["source"])
+PNA_DOCTOR_CITED = set(_RULE["PNA_DOCTOR_CITED"]["from"])
+PNA_DOCTOR_CITED_SOURCE = dict(_RULE["PNA_DOCTOR_CITED"]["source"])
 FIND_TO_ENGINE = {}
 
 # ---------------- 범주형 관찰(OBS:*) ----------------

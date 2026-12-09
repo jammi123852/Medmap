@@ -527,12 +527,25 @@ def _assemble(raw, t, mentions, unparsed, at, age):
             if cid_of("FIND:FEVER"):
                 o["cid"] = cid_of("FIND:FEVER")
             obs.append(o)
-    # 파생 관측: ESC HF 2021 Table 6 항목 → 심부전 증상·징후(출처 표시). ABSENT 는 파생하지 않음(하나 없다고 전체 없음 아님).
-    hf_src = [o for o in obs if o.get("polarity") == "PRESENT" and L.HF_TABLE6.get(o.get("b09_code") or o.get("finding_code"))]
-    if hf_src:
-        obs.append({"oid": "DERIVED:HF_TABLE6", "obs_type": "symptom_finding", "b09_code": "MM:HF_SYMPTOMS_SIGNS_DOCUMENTED", "name": "heart failure symptoms/signs",
-                    "polarity": "PRESENT", "observed_at": at, "available_at": at,
-                    "derived": {"from": [o["oid"] for o in hf_src], "items": [L.HF_TABLE6[o.get("b09_code") or o.get("finding_code")] for o in hf_src], "source": L.HF_TABLE6_SOURCE}})
+    # 파생 관측(88회차 일반화): knowledge/derived_documentation.yaml 의 규칙을 순서대로 적용 — '<질환> 증상·징후(의사 기록)'.
+    # requires_judgment 가 있으면 같은 발화에서 그 질환을 판단(배제 아님)했을 때만. ABSENT 는 파생하지 않음(하나 없다고 전체 없음 아님).
+    for rule in L.DERIVED_RULES:
+        rj = rule.get("requires_judgment")
+        if rj and not any(j["disease_code"] == rj and j["stage"] != "RULED_OUT" for j in judgments):
+            continue
+        if any(o.get("b09_code") == rule["derive"] for o in obs):
+            continue
+        excl = set(rule.get("exclude") or [])
+        src = [o for o in obs if o.get("polarity") == "PRESENT" and (o.get("b09_code") or o.get("finding_code")) in rule["from"]
+               and (o.get("b09_code") or o.get("finding_code")) not in excl]
+        if not src:
+            continue
+        der = {"from": [o["oid"] for o in src]}
+        if any(v is not None for v in rule["from"].values()):
+            der["items"] = [rule["from"][o.get("b09_code") or o.get("finding_code")] for o in src]
+        der["source"] = rule["source"]
+        obs.append({"oid": f"DERIVED:{rule['id']}", "obs_type": "symptom_finding", "b09_code": rule["derive"], "name": rule["name"],
+                    "polarity": "PRESENT", "observed_at": at, "available_at": at, "derived": der})
     # 파생 관측: '급성 심부전' 이라고 판단을 말하면 급성 맥락(의료진 판정 — 지식 묶음 조건 MM:HF_SETTING_ACUTE 정의 그대로), '만성 심부전' 이면 비급성
     for j in judgments:
         if j["disease_code"] == "MM:HEART_FAILURE" and j["stage"] != "RULED_OUT":
@@ -540,14 +553,6 @@ def _assemble(raw, t, mentions, unparsed, at, age):
             if ctx and not any(o.get("b09_code") == ctx for o in obs):
                 obs.append({"oid": f"DERIVED:{ctx}", "obs_type": "symptom_finding", "b09_code": ctx, "name": ctx, "polarity": "PRESENT", "observed_at": at, "available_at": at,
                             "source": {"kind": "DOCTOR_UTTERANCE", "span": list(j["span"]), "text": j["said"]}, "derived": {"from": "judgment_wording"}})
-    # 파생 관측(88회차): 의사가 폐렴을 판단(배제 아님)한 발화에서 직접 말한 호흡기 증상·발열 → 의사 기록 폐렴 증상·징후(지침이 목록을 정하지 않음)
-    if any(j["disease_code"] == "MM:PNEUMONIA" and j["stage"] != "RULED_OUT" for j in judgments) \
-            and not any(o.get("b09_code") == "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED" for o in obs):
-        pna_src = [o for o in obs if o.get("polarity") == "PRESENT" and (o.get("b09_code") or o.get("finding_code")) in L.PNA_DOCTOR_CITED]
-        if pna_src:
-            obs.append({"oid": "DERIVED:PNA_DOCTOR_CITED", "obs_type": "symptom_finding", "b09_code": "MM:PNEUMONIA_SYMPTOMS_SIGNS_DOCUMENTED",
-                        "name": "pneumonia symptoms/signs (doctor cited)", "polarity": "PRESENT", "observed_at": at, "available_at": at,
-                        "derived": {"from": [o["oid"] for o in pna_src], "source": L.PNA_DOCTOR_CITED_SOURCE}})
     # 판단: 의심·작업·확진 우선, 없으면 배제
     order = {"CONFIRMED": 0, "WORKING": 1, "SUSPECTED": 2, "RULED_OUT": 3}
     judgments.sort(key=lambda j: (order.get(j["stage"], 9), j["span"][0]))
