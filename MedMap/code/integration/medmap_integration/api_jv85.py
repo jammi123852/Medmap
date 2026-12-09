@@ -194,11 +194,60 @@ class UtteranceBody(BaseModel):
     record_observations: list[Observation] = Field(default_factory=list, max_length=300)
 
 
+def _b19_kb() -> Path:
+    """판단 검증 코어(jv87)가 개념 연결에 쓰는 UMLS 파생 지식 DB 위치(라이선스상 공개 저장소에 없음)."""
+    return Path(os.environ.get("MEDMAP_B19_KB") or (Path.home() / "medmap_ext_data" / "cache" / "b19_kb" / "kb.sqlite"))
+
+
+def _public_mode() -> bool:
+    """공개 저장소판 판정: UMLS 지식 DB 가 없으면(또는 MEDMAP_JV_MODE=public) 전체 코어 대신 공개 코어(demo/medmap_demo)를 쓴다.
+    공개 코어 = 같은 발화 해석기·3값 논리 진단 기준 평가(vcore/mds)·지침 지식 묶음 10질환. 빠지는 것 = UMLS 개념 관계(B19)에 기대는
+    대안 질환 탐색·양방향 구별·근거 가치 분류(코드는 MedMap/research/exp/jv87_20261209/jv/ 에 공개, 실행에는 UMLS DB 필요)."""
+    return os.environ.get("MEDMAP_JV_MODE") == "public" or (os.environ.get("MEDMAP_JV_MODE") != "full" and not _b19_kb().is_file())
+
+
+_PUBLIC_PKG = "medmap_public_core"
+
+
+def _public_core():
+    """저장소 최상위 demo/medmap_demo 를 다른 패키지 이름(medmap_public_core)으로 불러온다.
+    연구 코드에 같은 이름의 옛 시연 패키지(medmap_final_demo/medmap_demo)가 있어, 이름을 그대로 쓰면 진단 검토 엔진이 엉뚱한 패키지를 import 한다."""
+    import importlib
+    import importlib.util
+    if _PUBLIC_PKG not in sys.modules:
+        pkg = Path(__file__).resolve().parents[4] / "demo" / "medmap_demo"
+        spec = importlib.util.spec_from_file_location(_PUBLIC_PKG, pkg / "__init__.py", submodule_search_locations=[str(pkg)])
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[_PUBLIC_PKG] = mod
+        spec.loader.exec_module(mod)
+    return importlib.import_module(f"{_PUBLIC_PKG}.speech.parse87"), importlib.import_module(f"{_PUBLIC_PKG}.speech.public_demo87")
+
+
+def _verify_public(text: str, t0: float) -> dict:
+    import time as _t
+    DP, DD = _public_core()
+    at = datetime.now(timezone.utc).isoformat()
+    parsed = DP.parse(text, at=at)
+    t1 = _t.perf_counter()
+    r = DD.run(text, at=at)
+    t2 = _t.perf_counter()
+    pr = parsed.get("parse") or {}
+    out = {"status": "PUBLIC_CORE" if r.get("status") == "OK" else r.get("status"), "research_only": True, "core": "public",
+           "parsed": {"judgments": parsed.get("judgments"), "observations": parsed.get("observations"),
+                      "unparsed": [u.get("text") for u in pr.get("unparsed") or []], "flags": pr.get("flags")},
+           "timing_ms": {"parse": (t1 - t0) * 1000, "verify": (t2 - t1) * 1000, "server_total": (t2 - t0) * 1000}}
+    if r.get("status") == "OK":
+        out["public_review"] = {"judgment": r.get("judgment"), **(r.get("review") or {})}
+    return out
+
+
 @router.post("/v1/integration/jv/verify_utterance")
 def jv_verify_utterance(body: UtteranceBody) -> dict:
     _enabled()
     import time as _t
     t0 = _t.perf_counter()
+    if _public_mode():
+        return _verify_public(body.text, t0)
     out = _call({"op": "utterance", "text": body.text, "policy": body.policy, "at": datetime.now(timezone.utc).isoformat(),
                  "record_observations": [o.model_dump(exclude_none=True) for o in body.record_observations]})
     server_ms = (_t.perf_counter() - t0) * 1000

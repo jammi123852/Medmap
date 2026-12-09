@@ -130,9 +130,34 @@ function Result({ r }) {
   )
 }
 
+const CRIT_KO = { MET: '충족', NOT_MET: '불충족', UNDETERMINED: '판정 불가(정보 부족)' }
+
+// 공개 저장소판 결과(서버가 UMLS 지식 DB 없이 공개 코어로 계산 — demo/medmap_demo: 같은 발화 해석기·3값 논리·지침 지식 묶음).
+function PublicReview({ r }) {
+  const c = r?.criteria ?? {}
+  return (
+    <section className="jv-card" data-testid="jv-public">
+      <h2>{`진단 기준 검토 — ${r?.judgment?.disease ?? ''} · ${r?.judgment?.stage ?? ''}`}</h2>
+      <p className="jv-hint">공개 코어 결과입니다(UMLS 개념 관계를 쓰는 대안 탐색·양방향 구별은 전체판에서만 계산). 충족은 확정과 같지 않고, 불충족은 배제가 아닙니다.</p>
+      <p data-testid="jv-public-state"><b>{CRIT_KO[c.state] ?? c.state}</b></p>
+      {(c.satisfied_or_missing_paths ?? []).length > 0 && c.state !== 'MET' && (
+        <ul data-testid="jv-public-paths">{c.satisfied_or_missing_paths.map((p, i) => <li key={i}>{`충족하려면 필요: ${p.join(' + ')}`}</li>)}</ul>)}
+      {Object.keys(c.evidence ?? {}).length > 0 && (
+        <ul>{Object.entries(c.evidence).map(([k, v]) => <li key={k}>{`근거 ${k}: ${v}`}</li>)}</ul>)}
+      {(r?.safety ?? []).length > 0 && (
+        <ul data-testid="jv-public-safety">{r.safety.map((s, i) => <li key={i} className="jv-warn">{`⚠ ${s.label ?? s.rule ?? JSON.stringify(s)}${s.source ? ` [${s.source}]` : ''}`}</li>)}</ul>)}
+      {(r?.differential ?? []).length > 0 && (
+        <ul data-testid="jv-public-diff">{r.differential.map((d, i) => <li key={i}>{`감별: ${d.label ?? d.candidate}${d.why ? ` — ${d.why}` : ''}`}</li>)}</ul>)}
+      {(r?.info_items ?? []).length > 0 && (
+        <ul data-testid="jv-public-info">{r.info_items.map((x, i) => <li key={i}>{`확인 정보: ${x.item}${x.source ? ` [${x.source}]` : ''}`}</li>)}</ul>)}
+    </section>
+  )
+}
+
 export default function VerifyApp({ api = { jvVerify, jvUpdate, jvVerifyUtterance }, voice = true }) {
   const [utt, setUtt] = useState('')
   const [understood, setUnderstood] = useState(null)
+  const [pub, setPub] = useState(null)
   const [demo, setDemo] = useState('pe')
   const [input, setInput] = useState(JSON.stringify({ judgment: DEMOS.pe.judgment, observations: DEMOS.pe.observations }, null, 2))
   const [policy, setPolicy] = useState('T2')
@@ -162,6 +187,7 @@ export default function VerifyApp({ api = { jvVerify, jvUpdate, jvVerifyUtteranc
     try {
       const r = await api.jvVerifyUtterance({ text: t, policy, source })
       setUnderstood({ parsed: r.parsed, timing: r.timing_ms ?? { server_total: r.server_ms } })
+      setPub(r.status === 'PUBLIC_CORE' ? r.public_review : null)
       if (r.status === 'OK') { setRes(r); setHist([{ version: r.version, result: r.result }]) } else { setRes(null); setHist([]) }
     } catch (e) { setErr(String(e?.message ?? e)) } finally { setPending(false) }
   }
@@ -189,6 +215,7 @@ export default function VerifyApp({ api = { jvVerify, jvUpdate, jvVerifyUtteranc
         {pending && <span role="status"> 계산 중…</span>}
       </section>
       {understood && <Understood p={understood.parsed} timing={understood.timing} />}
+      {pub && <PublicReview r={pub} />}
       <section className="jv-card">
         <h2>구조화 입력(JSON, 개발용)</h2>
         <label>시연용 합성 입력 불러오기{' '}
