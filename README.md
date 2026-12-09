@@ -1,5 +1,7 @@
 # MedMap — 의사용 진단 안전망 (Doctor-facing Diagnostic Safety Net)
 
+[![demo-tests](https://github.com/jammi123852/Medmap/actions/workflows/demo.yml/badge.svg)](https://github.com/jammi123852/Medmap/actions/workflows/demo.yml)
+
 > **환자가 말한 증상과 시간에 따른 변화를 모아 진료 전·중·후를 연결하고,
 > 의사가 세운 현재 진단(Working Diagnosis)이 환자 소견을 계속 충분히 설명하는지 확인해,
 > 설명되지 않는 소견이나 충돌이 있을 때에만 재검토를 돕는 의사용 진단 안전망.**
