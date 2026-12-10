@@ -41,6 +41,8 @@ bash MedMap/code/scripts/run_full_demo.sh    # http://127.0.0.1:8790/#/consult (
 ```
 **시연 순서(전체 시연)**: ① `#/app` 몸 상태 기록 → ② `#/consult` '연결 코드 만들기' → 앱에 입력 → '진료 전 기록 보내기' → ③ 의사 화면 '이 기록으로 진료 준비'(증상 설명 조합 확인) → ④ '초진' → '자동 진행'(진료 대화 재생, 판단 검토·검사 제안) → ⑤ 검사 설명이 환자 앱으로 → 환자가 증상 상태 답 → 의사 화면 '환자 자기보고'에 반영 → ⑥ '진료 마무리' → 지침 승인 → 환자 앱에 기록·내 건강 지도 → ⑦ 방문 기록의 'FHIR 내보내기'. 자세한 설명: [`demo/README.md`](demo/README.md)
 
+**실제 대화 입력(PC 마이크, 선택)**: 진료 화면 `PC 마이크(실제 대화)` → `환자 목소리 등록`(환자가 4초 말하기) → `듣기 시작`. 쉼에서 발화를 나누고, 환자 목소리 샘플과 비교해 의사·환자를 정한 뒤(1초 미만 발화는 화자 미정), 발화마다 서버에서 받아쓰기 → 시연 대본과 같은 경로로 판단에 반영합니다. 화자 분리 코드는 팀원 작성([`consult/pctalk/`](MedMap/code/medmap-web/src/consult/pctalk/)). 필요한 것: 목소리 모델(`bash MedMap/code/medmap-web/scripts/fetch_voice_model.sh`, SHA-256 확인)과 음성 인식 모델(Whisper, 위 '전체 시연' 스크립트에는 없음 — 없으면 화면에 '받아쓰기 서버 응답 실패'). 확인 범위: 합성 음성 두 음색 6발화에서 화자 6/6 · 실제 사람 목소리 정확도는 미측정.
+
 ## 4. 구조
 ```mermaid
 flowchart LR
@@ -98,6 +100,7 @@ flowchart LR
 | 판단 검증 | MIMIC-IV 응급실, 환자 단위 평가 분할, 사전 고정 | 2,301 체류(정답 있음 2,092) | 퇴원 진단과 달라진 판단 경고 53.8% vs 같은 판단 26.6%, 차이 0.27 [0.22, 0.32] · 대안 질환 적중 122/187 — **이 차이의 상당 부분은 질환 구성 효과**(아래 행) | [12주차](MedMap/week12_2026-12-07_to_12-13/) |
 | 같은 경고량 비교(사후) | 같은 평가 분할, 기준선 경고 수를 MedMap 과 같게(677건) · 기준선은 개발 분할로만 학습 | 2,092 체류(달라짐 444) | 질환별: 5질환 모두 로지스틱 회귀와 **차이 확인 안 됨**(질환별 합 53.8% vs 58.8%, 차이 [−0.102, 0.002]) · 질환 구분 없이: 통합 회귀 65.8% · '응급실 진단 종류만' 규칙 59.6% > MedMap 53.8% — **MedMap 열세** [−0.171, −0.070] | [jv90](MedMap/research/exp/jv90_20261210/REPORT.md) |
 | 결합(사후) | 같은 경고량, 통계 모델 + MedMap 판정 입력 · 개발 분할 4,778 체류에 MedMap 실행 후 학습 | 2,092 체류(달라짐 444) | 결합 258 vs 통계 모델 단독 261, 차이 [−0.024, 0.011] — **MedMap 판정이 더하는 정보 확인 안 됨** | [jv90](MedMap/research/exp/jv90_20261210/REPORT.md) |
+| 지식 결합 개발 | 개발 분할만, 환자 단위 5겹 교차검증 | 4,321 체류(대안 필요 396) | 통계 모델에 MedMap 대안·판정을 더해도 대안 적중 239 → 238·236(개선 겹 0) — **효과 없음** · 통계 모델 경고의 89.9%(1,263/1,405)에 MedMap 지침 이유를 붙일 수 있음 | [cv90](MedMap/research/exp/jv90_20261210/outputs/cv90.json) |
 | 대안 질환 제시(사후) | 같은 경고량, 경고 + 실제 퇴원 질환을 대안으로 제시 | 187 체류 | MedMap 38.5% vs 통계 모델(대안 1개) 63.6% — **MedMap 열세** [−0.333, −0.166] | 같은 곳 |
 | 입력 범위 효과 | 같은 체류, 전체 입력 − 제한 입력 | 1,648 · 444 | 불필요 경고 −40.9%p [−43.6, −38.2] · 달라진 판단 경고 −40.5%p [−45.1, −36.3] — 경고가 함께 줄어든 결과라 전체·제한 입력 사이의 **같은 경고량 비교는 미실시** | 같은 곳 |
 | 응답 시간 | 실제 기록 · 합성 발화 | 2,301 체류 · 8문장 | 중앙값 0.72초(95% 1.18초) · 0.16–0.71초 | 같은 곳 |
@@ -138,9 +141,9 @@ flowchart LR
 | 시험 | 개수 | 명령 |
 |---|---|---|
 | 공개 데모(발화 해석·지침 판정·다음 확인·상충·취약성·Rome) | 76 | `pytest -q demo/tests` |
-| 웹(의사 화면·환자 앱·어휘·설명 조합·건강 지도) | 395 | `cd MedMap/code/medmap-web && npm ci && npm run build && npx vitest run` |
+| 웹(의사 화면·환자 앱·어휘·설명 조합·건강 지도·PC 진료 대화) | 413 | `cd MedMap/code/medmap-web && npm ci && npm run build && npx vitest run` |
 | 통합 서버(연결·중계·방문 기록·FHIR·진단 검토 엔진) | 124 | `cd MedMap/code/integration && PYTHONPATH=..:. python -m unittest discover -s tests` |
-| 백엔드(문진·음성·인계) | 406(건너뜀 6: 실제 음성 모델·GPU 필요) | `cd MedMap/code && python -m unittest discover -s tests` |
+| 백엔드(문진·음성·인계) | 410(건너뜀 6: 실제 음성 모델·GPU 필요) | `cd MedMap/code && python -m unittest discover -s tests` |
 | 저장소 검사(개인·절대 경로 0건 · 문서 상대 링크) | 2단계 | `bash scripts/check_no_personal_paths.sh` · `python3 scripts/check_doc_links.py` |
 
 모두 GitHub Actions(위 배지)에서 매 커밋 실행합니다. 의존성 버전은 `requirements*.txt`·`package-lock.json` 에 고정했습니다.
@@ -157,6 +160,7 @@ flowchart LR
 
 ## 11. 본인 기여
 - `MedMap/` 전체(연구 엔진·실험·주차 기록)와 `demo/`: 박진형 작성 — 판단 검증 코어, 발화 해석기, 지침 지식 10질환, 지식 검증기, 통합 어휘, FHIR 내보내기, 실제 자료 평가 설계·실행.
+- 진료 대화 PC판 화자 분리(`MedMap/code/medmap-web/src/consult/pctalk/` — 발화 나누기·목소리 모델·환자 목소리 비교): 팀원 김민우([minu2246/MedMap](https://github.com/minu2246/MedMap) `ee7e236`, 동의 받아 수록). 의사 화면 연결부(`pcTalkSource.js`)·받아쓰기 입구(`/v1/stt/utterance`)는 박진형.
 - 팀 저장소의 환자 휴대폰 앱(Capacitor): 팀원 작성. 이 저장소의 환자 앱 웹판(`#/app`)은 그 디자인 패턴을 따라 새로 구현했습니다.
 - 지난 평가 지적에 대한 대응: [`docs/EVAL_RESPONSE.md`](docs/EVAL_RESPONSE.md)
 
