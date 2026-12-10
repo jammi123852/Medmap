@@ -34,6 +34,8 @@ export function validateSegment(s) {
 // 판단에 쓸 화자: 확정 조각이고 화자 신뢰가 기준 이상일 때만. 아니면 'unknown'.
 export function effectiveSpeaker(s) {
   if (s.speaker_id === 'unknown') return 'unknown'
+  // 실제 대화 PC판(pcTalkSource): 팀원 규칙(환자 목소리 샘플과 유사도)으로 정한 화자. 확률이 없고, 못 정한 발화는 이미 unknown.
+  if (s.speaker_rule === 'VOICE_SAMPLE') return s.speaker_id
   if (s.diarization_confidence === null || s.diarization_confidence < DIARIZATION_MIN) return 'unknown'
   return s.speaker_id
 }

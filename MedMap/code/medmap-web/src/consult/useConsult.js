@@ -10,6 +10,7 @@ import { SYMPTOMS } from './lexicon.js'
 const META_OF = Object.fromEntries(SYMPTOMS.map((x) => [x.id, x]))
 const ASK_TEXT = Object.fromEntries(Object.values(INFO_ITEMS).filter((i) => i.answerKey).map((i) => [i.answerKey, i.ask]))
 import { createSimulatedSource } from './simSource.js'
+import { createPcTalkSource } from './pcTalkSource.js'
 import { openShareChannel } from './shareChannel.js'
 import { DISEASE_PATIENT, TESTS } from './catalog.js'
 import { relay as relayClient } from '../api/integrationClient.js'
@@ -24,7 +25,7 @@ const pendingOut = {
   remove: (pid, vid, test) => pendingOut.save(pendingOut.all().filter((x) => !(x.pid === pid && x.vid === vid && x.test === test))),
 }
 
-export function useConsult(patient, scenario, { api, speed = 1, visit = null, relayApi = relayClient } = {}) {
+export function useConsult(patient, scenario, { api, speed = 1, visit = null, relayApi = relayClient, inputMode = 'SCRIPT' } = {}) {
   // 환자 앱 전송 상태(검사별, V9): SENDING(보내는 중) → QUEUED(서버 저장 완료) → DELIVERED(환자 앱 전달) → ACKED(환자 앱 수신 확인)
   // 네트워크·서버 장애 = RETRY_WAIT(재전송 대기, 자동으로 같은 메시지 번호로 다시 보냄 — 서버가 중복 저장하지 않음),
   // 서버가 거절(4xx) = FAILED(전송 실패, '다시 보내기'). 브라우저를 다시 열어도 재전송 대기는 이어진다(localStorage).
@@ -256,26 +257,32 @@ export function useConsult(patient, scenario, { api, speed = 1, visit = null, re
   // 입력원 준비(시연 대본) + 첫 평가(사전 입력 기준)
   useEffect(() => {
     if (!scenario) return undefined
-    const src = createSimulatedSource(scenario.script, { sessionId: `${scenario.id}-${patient.id}`, speed })
+    // inputMode PC_TALK = 실제 대화(PC 마이크 + 팀원 화자 분리, pcTalkSource) — 시연 대본과 같은 입력원 인터페이스
+    const sessionId = `${scenario.id}-${patient.id}`
+    const src = inputMode === 'PC_TALK' ? createPcTalkSource({ sessionId }) : createSimulatedSource(scenario.script, { sessionId, speed })
     const u1 = src.subscribe((seg) => {
       onSegment(seg)
       setSrcState(src.state)
     })
     const u2 = src.onEvent((ev) => onEvent(ev))
+    const u3 = src.onState ? src.onState((st) => setSrcState(st)) : () => {}
+    setSrcState(src.state || 'idle')
     setSource(src)
     sourceRef.current = src
     evaluate()
     return () => {
       u1()
       u2()
+      u3()
       src.pause()
     }
-  }, [scenario, patient, speed, onSegment, onEvent, evaluate])
+  }, [scenario, patient, speed, onSegment, onEvent, evaluate, inputMode])
 
   const control = {
     play: () => { source?.play(); setSrcState(source?.state) },
     pause: () => { source?.pause(); setSrcState(source?.state) },
     step: () => { source?.step(); setSrcState(source?.state) },
+    enroll: () => source?.enroll?.(),
     reset: () => {
       source?.reset()
       lastReq.current = null
@@ -287,5 +294,5 @@ export function useConsult(patient, scenario, { api, speed = 1, visit = null, re
     end: () => commit(endSession(stateRef.current)),
     retry: () => evaluate(),
   }
-  return { state, engine, control, srcState: source?.state || srcState, share, decide, enterResult, pin, judge, ask, answer, sayPatient, verify, ack, order, report, delivery, resend, sourceKind: source?.kind }
+  return { state, engine, control, srcState: source?.state || srcState, share, decide, enterResult, pin, judge, ask, answer, sayPatient, verify, ack, order, report, delivery, resend, sourceKind: source?.kind, sourceError: source?.error || null }
 }

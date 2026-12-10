@@ -23,7 +23,8 @@ import { mmss } from './Transcript.jsx'
 import { useConsult } from './useConsult.js'
 import { ACTIVE_STATUSES, approvedStatement, CONDITION_STATUS_KO } from './conditions.js'
 
-const SRC_KO = { idle: '대기', playing: '듣는 중', paused: '멈춤', stepping: '듣는 중', done: '대본 끝' }
+const SRC_KO = { idle: '대기', playing: '듣는 중', paused: '멈춤', stepping: '듣는 중', done: '대본 끝', needs_enroll: '환자 목소리 등록 필요', enrolling: '환자 목소리 등록 중 — 환자가 4초 말하기', error: '입력 오류' }
+const ERR_KO = { VOICE_MODEL_MISSING: '목소리 모델 파일 없음(public/models/voice.onnx)', ENROLL_TOO_SHORT: '등록 음성이 너무 짧음', permission: '마이크 권한 거부', no_mic: '마이크 없음', unsupported: '이 브라우저는 마이크 입력 미지원', STT_FAILED: '받아쓰기 서버 응답 실패' }
 
 function Block({ title, aside, children, id }) {
   return (
@@ -35,7 +36,9 @@ function Block({ title, aside, children, id }) {
 }
 
 function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup, onSummary, api }) {
-  const { state, engine, control, srcState, share, decide, enterResult, pin, judge, ask, answer, sayPatient, verify, ack, order, delivery, resend, sourceKind } = useConsult(patient, scenario, { api, visit })
+  const [inputMode, setInputMode] = useState('SCRIPT')
+  const { state, engine, control, srcState, share, decide, enterResult, pin, judge, ask, answer, sayPatient, verify, ack, order, delivery, resend, sourceKind, sourceError } = useConsult(patient, scenario, { api, visit, inputMode })
+  const pc = inputMode === 'PC_TALK'
   const [preview, setPreview] = useState(null)
   const [chatOpen, setChatOpen] = useState(() => window.innerWidth >= 1100)
   const asked = [...state.findings.values()].filter((f) => f.source === 'CONVERSATION').map((f) => f.id)
@@ -53,12 +56,18 @@ function Workspace({ patient, scenario, visit, prevVisit, priorVisits, followup,
         <div className="cs-run__src">
           <b>{SRC_KO[srcState] || srcState}</b>
           <span className="cs-run__clock num">진료 {mmss(state.clock)}</span>
-          <span className="cs-run__honest">대화 = 시연 대본 · 판단 = 연구 엔진(임상 검증 전)</span>
+          <span className="cs-run__honest">{pc ? '대화 = PC 마이크(팀원 화자 분리: 환자 목소리 샘플 비교, 1초 미만은 화자 미정)' : '대화 = 시연 대본'} · 판단 = 연구 엔진(임상 검증 전)</span>
+          {pc && srcState === 'error' && sourceError && <span className="cs-run__honest" role="alert">{ERR_KO[sourceError] || sourceError}</span>}
         </div>
         <div className="cs-run__ctl">
-          <button type="button" className="cs-btn cs-btn--primary" onClick={control.play} disabled={srcState === 'playing' || srcState === 'done'}>자동 진행</button>
+          <span role="group" aria-label="대화 입력">
+            <button type="button" className="cs-btn" aria-pressed={!pc} onClick={() => setInputMode('SCRIPT')} disabled={live}>시연 대본</button>
+            <button type="button" className="cs-btn" aria-pressed={pc} onClick={() => setInputMode('PC_TALK')} disabled={live}>PC 마이크(실제 대화)</button>
+          </span>
+          {pc && <button type="button" className="cs-btn" onClick={control.enroll} disabled={live || srcState === 'enrolling'}>환자 목소리 등록</button>}
+          <button type="button" className="cs-btn cs-btn--primary" onClick={control.play} disabled={srcState === 'playing' || srcState === 'done' || (pc && !['idle', 'paused'].includes(srcState))}>{pc ? '듣기 시작' : '자동 진행'}</button>
           <button type="button" className="cs-btn" onClick={control.pause} disabled={srcState !== 'playing'}>멈춤</button>
-          <button type="button" className="cs-btn" onClick={control.step} disabled={srcState === 'playing' || srcState === 'stepping' || srcState === 'done'}>다음 발화</button>
+          {!pc && <button type="button" className="cs-btn" onClick={control.step} disabled={srcState === 'playing' || srcState === 'stepping' || srcState === 'done'}>다음 발화</button>}
           <button type="button" className="cs-btn cs-btn--quiet" onClick={control.reset}>처음부터</button>
         </div>
         <div className="cs-run__engine" data-status={engine.status}>
