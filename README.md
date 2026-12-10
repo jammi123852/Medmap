@@ -12,6 +12,7 @@
 
 ## 1. 왜 필요한가
 - 미국 외래 진단 오류율은 약 5%(성인 연 1,200만 명)로 추정되고[2], 내과 진단 오류의 가장 흔한 단일 원인은 첫 진단 뒤 대안을 더 보지 않는 **조기 종결**이었습니다[4].
+- 국내에서도 한국의료분쟁조정중재원 의료사고 감정 처리(2015–2019년, 의과) 중 **진단** 행위 관련이 12.5%였고, 감정 결과 상위 유형에 **진단 지연** 8.9%가 있었습니다[6](통계연보 보도 기준).
 - 감별진단 생성 도구는 정답 포함률이 0.70이었지만 임상의보다 낫지는 않았고, **자기 진단을 다시 검토할 기회**가 있을 때 작은 개선이 보였습니다[5].
 - 그래서 MedMap 은 질환 목록을 더 보여 주는 대신, **의사가 이미 세운 판단을 지침 근거와 대조해 빈틈만 알려 주는** 쪽을 택했습니다. 효과는 아직 검증하지 않은 관점입니다.
 
@@ -162,5 +163,6 @@ flowchart LR
 3. Newman-Toker DE, et al. Burden of serious harms from diagnostic error in the USA. *BMJ Qual Saf.* 2024;33(2):109-120.
 4. Graber ML, et al. Diagnostic error in internal medicine. *Arch Intern Med.* 2005;165(13):1493-9.
 5. Riches N, et al. The Effectiveness of Electronic Differential Diagnoses (DDX) Generators. *PLoS One.* 2016;11(3):e0148991.
+6. 한국의료분쟁조정중재원. *2019년도 의료분쟁 조정중재 통계연보.* 2020 — [메디칼타임즈 보도(2020-04-23)](https://medicaltimes.com/Main/News/NewsView.html?ID=1133342).
 
 코드: [MIT](LICENSE) · 자료: DDXPlus(CC BY 4.0) · HPO · 진료 지침(인용만) — [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md). 작성: [jammi123852](https://github.com/jammi123852)
