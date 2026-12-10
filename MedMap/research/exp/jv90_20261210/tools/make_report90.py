@@ -35,3 +35,32 @@ L += ["", "경고 수가 같으므로 탐지 수가 많을수록 불필요 경�
       "- 기준선 설정(C=1.0, 20 체류 이상 특징)은 실행 전에 고정했고 조정하지 않았다."]
 (H / "REPORT.md").write_text("\n".join(L) + "\n")
 print("REPORT written", len(L))
+
+# --- 2차(PREREG_HYBRID90) ---
+A = H / "outputs/hybrid90_alt.json"
+Y = H / "outputs/hybrid90_hybrid.json"
+if A.exists() and Y.exists():
+    a, y = json.loads(A.read_text()), json.loads(Y.read_text())
+    M = ["", "## 4. 2차 — 결합·대안 질환(조건 고정: [`docs/PREREG_HYBRID90.md`](docs/PREREG_HYBRID90.md), 1차 결과를 본 뒤 세운 가설)", "",
+         "### H1 결합: 통계 모델에 MedMap 판정(단계·기준 상태·반박·경고·대안 수 등)을 더하면 같은 경고량에서 더 잡는가", "",
+         f"개발 분할 전체 4,778 체류에 MedMap 을 87회차와 같은 코드로 실행 — 정답 있는 {y['dev_n']} 체류로 학습(누락·오류 {y['dev_medmap_missing_or_error']}).", "",
+         "| 응급실 진단 | 경고 수 | 달라짐 | MedMap | 회귀 | 회귀+MedMap | 결합−회귀 95% | 판정 |", "|---|---|---|---|---|---|---|---|"]
+    for k, v in y["per_disease"].items():
+        M.append(f"| {KO.get(k, '전체(통합, 예산 하나)')} | {v['budget_k']} | {v['n_not']} | {v['medmap_detect']} | {v['lr_detect']} | {v['hybrid_detect']} | [{v['hybrid_minus_lr_95ci'][0]}, {v['hybrid_minus_lr_95ci'][1]}] | {'추가 정보' if v['hybrid_minus_lr_95ci'][0] > 0 else ('해로움' if v['hybrid_minus_lr_95ci'][1] < 0 else '확인 안 됨')} |")
+    s2 = y["stratified_sum"]
+    M += [f"| 질환별 합 | 677 | {s2['n_not']} | {s2['medmap']} | {s2['lr']} | {s2['hybrid']} | [{s2['hybrid_minus_lr_95ci'][0]}, {s2['hybrid_minus_lr_95ci'][1]}] | {'추가 정보' if s2['hybrid_minus_lr_95ci'][0] > 0 else ('해로움' if s2['hybrid_minus_lr_95ci'][1] < 0 else '확인 안 됨')} |", "",
+          "→ MedMap 판정을 더해도 탐지가 늘지 않았다. **MedMap 판정이 통계 모델에 없는 정보를 준다는 근거 없음.**", "",
+          "### H2 대안 질환: 경고를 내면서 실제 퇴원 질환을 대안으로 제시했는가", "",
+          f"대상 = 퇴원 진단이 응급실 진단과 다르고 5질환 중 다른 질환이 있는 {a['n_need']} 체류. 경고 수 {a['budget_K']}(같음). MedMap 경고 체류의 대안 목록 길이 평균 {a['medmap_list_len_when_alert']['mean']}(분포 {a['medmap_list_len_when_alert']['dist']}) → 기준선 대안 개수 m={a['m_main']}.", "",
+          "| 방법 | 성공 | 성공률 | MedMap−기준선 95% |", "|---|---|---|---|",
+          f"| MedMap(경고 + 대안·동반 목록) | {a['medmap']['success']}/{a['n_need']} | {pct(a['medmap']['rate'])} | — |"]
+    for key in sorted(k for k in a if k.startswith("baseline_m")):
+        b = a[key]
+        M.append(f"| 회귀 경고 + 대안 확률 상위 {key[len('baseline_m'):]}개 | {b['success']}/{a['n_need']} | {pct(b['rate'])} | [{b['diff_medmap_minus_baseline_95ci'][0]}, {b['diff_medmap_minus_baseline_95ci'][1]}] |")
+    M += ["", "→ 대안 1개만 제시하는 회귀보다 낮다(**MedMap 열세**). MedMap 은 경고 체류 중 대안 목록이 빈 경우가 많다.", "",
+          "## 5. 종합", "",
+          "- 실제 응급실 자료에서 '퇴원 진단과 달라진 판단' 탐지·대안 제시 모두 단순 통계 모델을 넘지 못했고, MedMap 판정을 통계 모델에 더해도 늘지 않았다.",
+          "- 해석 한계: 정답이 '퇴원 진단과 다름'(대리 지표)이다. MedMap 의 목적(지침 근거 충분성 검토)과 이 정답이 다를 수 있으나, 그것을 보여 준 자료는 없다.",
+          "- 세 비교 모두 이미 본 평가 분할의 사후 비교다. 결과를 본 뒤 기준선·조건을 바꾸지 않았다."]
+    (H / "REPORT.md").write_text((H / "REPORT.md").read_text() + "\n".join(M) + "\n")
+    print("REPORT 2차 추가")
